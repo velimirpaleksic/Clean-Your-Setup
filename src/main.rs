@@ -30,6 +30,8 @@ static BLOCK_KEYS: AtomicBool = AtomicBool::new(false);
 static BLOCK_MOUSE: AtomicBool = AtomicBool::new(false);
 #[cfg(windows)]
 static EMERGENCY_USED: AtomicBool = AtomicBool::new(false);
+#[cfg(windows)]
+static ESC_HELD: AtomicBool = AtomicBool::new(false);
 
 #[derive(Clone, Copy)]
 struct SessionOptions {
@@ -65,24 +67,12 @@ struct CleanApp {
     total_seconds: u64,
     receiver: Receiver<SessionMessage>,
     sender: Sender<SessionMessage>,
-    banner: Option<egui::TextureHandle>,
+    topmost: bool,
 }
 
 impl CleanApp {
     fn new(cc: &eframe::CreationContext<'_>) -> Self {
         install_fonts(&cc.egui_ctx);
-        let banner = image::load_from_memory(include_bytes!("../assets/banner.jpg"))
-            .ok()
-            .map(|i| {
-                let size = [i.width() as usize, i.height() as usize];
-                let rgba = i.to_rgba8();
-                let pixels = rgba.as_flat_samples();
-                cc.egui_ctx.load_texture(
-                    "paleksic-clean-banner",
-                    egui::ColorImage::from_rgba_unmultiplied(size, pixels.as_slice()),
-                    egui::TextureOptions::LINEAR,
-                )
-            });
         let (sender, receiver) = mpsc::channel();
         Self {
             minutes: 5,
@@ -94,7 +84,7 @@ impl CleanApp {
             total_seconds: 0,
             receiver,
             sender,
-            banner,
+            topmost: false,
         }
     }
 
@@ -144,9 +134,9 @@ impl CleanApp {
 
     fn draw_brand_header(&self, ui: &mut egui::Ui) {
         ui.horizontal(|ui| {
-            ui.label(RichText::new("Paleksić").font(egui::FontId::new(13.0, FontFamily::Name("Manrope".into()))).color(TEXT).strong());
+            ui.label(RichText::new("PALEKSI\u{0106}").font(egui::FontId::new(13.0, FontFamily::Name("Manrope".into()))).color(TEXT).strong());
             ui.label(RichText::new("CLEAN").font(egui::FontId::new(12.0, FontFamily::Name("Inter".into()))).color(LABEL).strong());
-            ui.label(RichText::new("•").font(egui::FontId::new(16.0, FontFamily::Name("Inter".into()))).color(CRIMSON));
+            ui.label(RichText::new("\u{25CF}").font(egui::FontId::new(10.0, FontFamily::Name("Inter".into()))).color(CRIMSON));
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 ui.label(RichText::new("WINDOWS UTILITY").font(egui::FontId::new(11.0, FontFamily::Name("Inter".into()))).color(LABEL));
             });
@@ -158,42 +148,31 @@ impl eframe::App for CleanApp {
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         self.receive_messages();
         let running = self.state == ScreenState::Running;
-        if running {
-            ctx.request_repaint_after(Duration::from_millis(200));
+        if running != self.topmost {
+            let level = if running { egui::WindowLevel::AlwaysOnTop } else { egui::WindowLevel::Normal };
+            ctx.send_viewport_cmd(egui::ViewportCommand::WindowLevel(level));
+            if running { ctx.send_viewport_cmd(egui::ViewportCommand::Focus); }
+            self.topmost = running;
         }
-        let panel = egui::Frame::new()
-            .fill(BG)
-            .inner_margin(egui::Margin::same(28))
-            .stroke(Stroke::new(1.0, BORDER));
+        if running { ctx.request_repaint_after(Duration::from_millis(200)); }
+
+        let panel = egui::Frame::new().fill(BG).inner_margin(egui::Margin::same(28)).stroke(Stroke::new(1.0, BORDER));
         egui::CentralPanel::default().frame(panel).show(ctx, |ui| {
             self.draw_brand_header(ui);
-            ui.add_space(20.0);
-            if let Some(texture) = &self.banner {
-                let available = ui.available_width();
-                let size = texture.size_vec2();
-                let h = (available / size.x * size.y).min(170.0);
-                ui.add(egui::Image::new((texture.id(), egui::vec2(available, h))).fit_to_exact_size(egui::vec2(available, h)));
-            }
-            ui.add_space(20.0);
-            ui.label(RichText::new("Očistite tastaturu i miš bez iskopčavanja.")
+            ui.add_space(28.0);
+            ui.label(RichText::new("Ocistite tastaturu i mis bez iskopcavanja.")
                 .font(egui::FontId::new(22.0, FontFamily::Name("Manrope".into()))).strong().color(TEXT));
-            ui.add_space(5.0);
-            ui.label(RichText::new("Odaberite šta treba privremeno blokirati i koliko dugo traje čišćenje.")
+            ui.add_space(6.0);
+            ui.label(RichText::new("Odaberite sta treba privremeno blokirati i koliko dugo traje ciscenje.")
                 .font(egui::FontId::new(14.0, FontFamily::Name("Inter".into()))).color(MUTED));
-            ui.add_space(22.0);
-
-            if running {
-                self.running_panel(ui);
-            } else {
-                self.setup_panel(ui);
-            }
-
+            ui.add_space(24.0);
+            if running { self.running_panel(ui); } else { self.setup_panel(ui); }
             ui.add_space(18.0);
             ui.horizontal(|ui| {
-                ui.label(RichText::new("HITNI IZLAZ").font(egui::FontId::new(11.0, FontFamily::Name("Inter".into()))).color(LABEL).strong());
-                ui.label(RichText::new("Ctrl + Alt + F12").font(egui::FontId::new(12.0, FontFamily::Name("Inter".into()))).color(TEXT));
+                ui.label(RichText::new("PALEKSIC CLEAN").font(egui::FontId::new(11.0, FontFamily::Name("Inter".into()))).color(LABEL).strong());
+                ui.label(RichText::new("Windows 10 / 11").font(egui::FontId::new(12.0, FontFamily::Name("Inter".into()))).color(TEXT));
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    ui.label(RichText::new("Paleksić Studio").font(egui::FontId::new(12.0, FontFamily::Name("Manrope".into()))).color(LABEL));
+                    ui.label(RichText::new("Paleksic Studio").font(egui::FontId::new(12.0, FontFamily::Name("Manrope".into()))).color(LABEL));
                 });
             });
         });
@@ -203,12 +182,12 @@ impl eframe::App for CleanApp {
 impl CleanApp {
     fn setup_panel(&mut self, ui: &mut egui::Ui) {
         egui::Frame::new().fill(SURFACE).stroke(Stroke::new(1.0, BORDER)).inner_margin(egui::Margin::same(20)).show(ui, |ui| {
-            ui.label(RichText::new("POSTAVKE ČIŠĆENJA").font(egui::FontId::new(11.0, FontFamily::Name("Inter".into()))).color(LABEL).strong());
+            ui.label(RichText::new("POSTAVKE CISCENJA").font(egui::FontId::new(11.0, FontFamily::Name("Inter".into()))).color(LABEL).strong());
             ui.add_space(14.0);
             ui.horizontal(|ui| {
-                device_option(ui, "Tastatura", "Blokiraj tipke dok brišete tipke i kućište.", &mut self.keyboard);
+                device_option(ui, "Tastatura", "Blokiraj tipke dok brisete tastaturu.", &mut self.keyboard);
                 ui.add_space(12.0);
-                device_option(ui, "Miš", "Blokiraj klikove, pomjeranje i točkić.", &mut self.mouse);
+                device_option(ui, "Mis", "Blokiraj klikove, pomjeranje i tockic.", &mut self.mouse);
             });
             ui.add_space(20.0);
             ui.horizontal(|ui| {
@@ -226,18 +205,17 @@ impl CleanApp {
             ui.add_space(16.0);
             ui.horizontal(|ui| {
                 let checked = self.sound;
-                let checkbox = egui::Checkbox::new(&mut self.sound, "Pusti zvučno upozorenje na kraju");
-                ui.add(checkbox);
-                ui.label(RichText::new(if checked { "Uključeno" } else { "Isključeno" }).font(egui::FontId::new(12.0, FontFamily::Name("Inter".into()))).color(if checked { POSITIVE } else { LABEL }));
+                ui.add(egui::Checkbox::new(&mut self.sound, "Pusti zvucno upozorenje na kraju"));
+                ui.label(RichText::new(if checked { "Ukljuceno" } else { "Iskljuceno" }).font(egui::FontId::new(12.0, FontFamily::Name("Inter".into()))).color(if checked { POSITIVE } else { LABEL }));
             });
             ui.add_space(18.0);
             let can_start = self.keyboard || self.mouse;
-            let button = egui::Button::new(RichText::new("Započni čišćenje").font(egui::FontId::new(14.0, FontFamily::Name("Inter".into()))).strong().color(BG))
+            let button = egui::Button::new(RichText::new("Zapocni ciscenje").font(egui::FontId::new(14.0, FontFamily::Name("Inter".into()))).strong().color(BG))
                 .fill(if can_start { TEXT } else { LABEL }).min_size(egui::vec2(ui.available_width(), 44.0)).corner_radius(4.0);
             if ui.add_enabled(can_start, button).clicked() { self.start(); }
             if !can_start {
                 ui.add_space(7.0);
-                ui.label(RichText::new("Izaberite tastaturu, miš ili oba uređaja.").font(egui::FontId::new(12.0, FontFamily::Name("Inter".into()))).color(WARNING));
+                ui.label(RichText::new("Izaberite tastaturu, mis ili oba uredaja.").font(egui::FontId::new(12.0, FontFamily::Name("Inter".into()))).color(WARNING));
             }
         });
         self.state_message(ui);
@@ -245,35 +223,46 @@ impl CleanApp {
 
     fn running_panel(&mut self, ui: &mut egui::Ui) {
         egui::Frame::new().fill(SURFACE).stroke(Stroke::new(1.0, BORDER)).inner_margin(egui::Margin::same(22)).show(ui, |ui| {
-            ui.label(RichText::new("ČIŠĆENJE JE U TOKU").font(egui::FontId::new(11.0, FontFamily::Name("Inter".into()))).color(LABEL).strong());
+            ui.label(RichText::new("CISCENJE JE U TOKU").font(egui::FontId::new(11.0, FontFamily::Name("Inter".into()))).color(CRIMSON).strong());
             ui.add_space(9.0);
             let remaining = self.remaining();
             ui.horizontal(|ui| {
                 ui.label(RichText::new(format!("{:02}:{:02}", remaining / 60, remaining % 60)).font(egui::FontId::new(54.0, FontFamily::Name("Inter".into()))).color(TEXT).strong());
                 ui.vertical(|ui| {
                     ui.label(RichText::new("Preostalo").font(egui::FontId::new(13.0, FontFamily::Name("Inter".into()))).color(MUTED));
-                    ui.label(RichText::new("Tastatura i miš su blokirani").font(egui::FontId::new(13.0, FontFamily::Name("Inter".into()))).color(MUTED));
+                    let devices = match (self.keyboard, self.mouse) {
+                        (true, true) => "Tastatura i mis su blokirani",
+                        (true, false) => "Tastatura je blokirana",
+                        (false, true) => "Mis je blokiran",
+                        (false, false) => "Nema blokiranih uredaja",
+                    };
+                    ui.label(RichText::new(devices).font(egui::FontId::new(13.0, FontFamily::Name("Inter".into()))).color(MUTED));
                 });
             });
             ui.add_space(12.0);
             let progress = if self.total_seconds == 0 { 0.0 } else { 1.0 - remaining as f32 / self.total_seconds as f32 };
             ui.add(egui::ProgressBar::new(progress).fill(TEXT).corner_radius(egui::CornerRadius::same(2)).desired_height(6.0));
-            ui.add_space(13.0);
-            ui.label(RichText::new("Za hitan prekid pritisnite Ctrl + Alt + F12.").font(egui::FontId::new(13.0, FontFamily::Name("Inter".into()))).color(WARNING));
-            ui.label(RichText::new("Na kraju se unos automatski vraća.").font(egui::FontId::new(12.0, FontFamily::Name("Inter".into()))).color(MUTED));
+            ui.add_space(14.0);
+            egui::Frame::new().fill(RAISED).stroke(Stroke::new(1.0, BORDER)).inner_margin(egui::Margin::same(12)).show(ui, |ui| {
+                ui.label(RichText::new("PREKID CISCENJA").font(egui::FontId::new(11.0, FontFamily::Name("Inter".into()))).color(WARNING).strong());
+                ui.add_space(4.0);
+                ui.label(RichText::new("Drzite Esc i kliknite lijevim tasterom misa.").font(egui::FontId::new(14.0, FontFamily::Name("Inter".into()))).color(TEXT).strong());
+                ui.label(RichText::new("Ili pritisnite Ctrl + Alt + F12.").font(egui::FontId::new(12.0, FontFamily::Name("Inter".into()))).color(MUTED));
+            });
+            ui.add_space(8.0);
+            ui.label(RichText::new("Prozor ostaje iznad ostalih aplikacija. Unos se vraca automatski po zavrsetku.").font(egui::FontId::new(12.0, FontFamily::Name("Inter".into()))).color(MUTED));
         });
     }
 
     fn state_message(&self, ui: &mut egui::Ui) {
         match &self.state {
-            ScreenState::Finished => ui.label(RichText::new("Čišćenje je završeno. Tastatura i miš su ponovo aktivni.").font(egui::FontId::new(13.0, FontFamily::Name("Inter".into()))).color(POSITIVE)),
-            ScreenState::Interrupted => ui.label(RichText::new("Sesija je prekinuta. Tastatura i miš su ponovo aktivni.").font(egui::FontId::new(13.0, FontFamily::Name("Inter".into()))).color(WARNING)),
+            ScreenState::Finished => ui.label(RichText::new("Ciscenje je zavrseno. Tastatura i mis su ponovo aktivni.").font(egui::FontId::new(13.0, FontFamily::Name("Inter".into()))).color(POSITIVE)),
+            ScreenState::Interrupted => ui.label(RichText::new("Ciscenje je prekinuto. Tastatura i mis su ponovo aktivni.").font(egui::FontId::new(13.0, FontFamily::Name("Inter".into()))).color(WARNING)),
             ScreenState::Error(message) => ui.label(RichText::new(message).font(egui::FontId::new(13.0, FontFamily::Name("Inter".into()))).color(NEGATIVE)),
-            _ => ui.label(RichText::new("Odaberite samo uređaje koje želite obrisati.").font(egui::FontId::new(12.0, FontFamily::Name("Inter".into()))).color(LABEL)),
+            _ => ui.label(RichText::new("Odaberite samo uredaje koje zelite ocistiti.").font(egui::FontId::new(12.0, FontFamily::Name("Inter".into()))).color(LABEL)),
         };
     }
 }
-
 fn device_option(ui: &mut egui::Ui, title: &str, detail: &str, selected: &mut bool) {
     egui::Frame::new().fill(RAISED).stroke(Stroke::new(1.0, BORDER)).inner_margin(egui::Margin::same(14)).show(ui, |ui| {
         ui.set_min_width((ui.available_width() - 34.0) / 2.0);
@@ -300,20 +289,29 @@ fn run_session(options: SessionOptions, tx: Sender<SessionMessage>) {
     use windows_sys::Win32::{
         Foundation::{LPARAM, WPARAM},
         UI::{
-            Input::KeyboardAndMouse::{GetAsyncKeyState, VK_CONTROL, VK_F12, VK_MENU},
+            Input::KeyboardAndMouse::{GetAsyncKeyState, VK_CONTROL, VK_ESCAPE, VK_F12, VK_MENU},
             WindowsAndMessaging::{
                 CallNextHookEx, DispatchMessageW, PeekMessageW, SetWindowsHookExW,
                 TranslateMessage, UnhookWindowsHookEx, KBDLLHOOKSTRUCT, MSLLHOOKSTRUCT,
-                WH_KEYBOARD_LL, WH_MOUSE_LL, WM_KEYDOWN, WM_SYSKEYDOWN, PM_REMOVE,
+                WH_KEYBOARD_LL, WH_MOUSE_LL, WM_KEYDOWN, WM_KEYUP, WM_SYSKEYDOWN, WM_SYSKEYUP,
+                WM_LBUTTONDOWN, PM_REMOVE,
             },
         },
     };
 
     unsafe extern "system" fn keyboard_hook(code: i32, wparam: WPARAM, lparam: LPARAM) -> isize {
-        if code >= 0 && BLOCK_KEYS.load(Ordering::Relaxed) {
+        if code >= 0 {
             let message = wparam as u32;
             let data = *(lparam as *const KBDLLHOOKSTRUCT);
-            let emergency = data.vkCode == VK_F12 as u32
+            if data.vkCode == VK_ESCAPE as u32 {
+                if message == WM_KEYDOWN || message == WM_SYSKEYDOWN {
+                    ESC_HELD.store(true, Ordering::SeqCst);
+                } else if message == WM_KEYUP || message == WM_SYSKEYUP {
+                    ESC_HELD.store(false, Ordering::SeqCst);
+                }
+            }
+            let emergency = BLOCK_KEYS.load(Ordering::Relaxed)
+                && data.vkCode == VK_F12 as u32
                 && (message == WM_KEYDOWN || message == WM_SYSKEYDOWN)
                 && GetAsyncKeyState(VK_CONTROL as i32) < 0
                 && GetAsyncKeyState(VK_MENU as i32) < 0;
@@ -322,21 +320,28 @@ fn run_session(options: SessionOptions, tx: Sender<SessionMessage>) {
                 STOP.store(true, Ordering::Relaxed);
                 return CallNextHookEx(std::ptr::null_mut(), code, wparam, lparam);
             }
-            return 1;
+            if BLOCK_KEYS.load(Ordering::Relaxed) { return 1; }
+            return CallNextHookEx(std::ptr::null_mut(), code, wparam, lparam);
         }
         CallNextHookEx(std::ptr::null_mut(), code, wparam, lparam)
     }
 
     unsafe extern "system" fn mouse_hook(code: i32, wparam: WPARAM, lparam: LPARAM) -> isize {
-        if code >= 0 && BLOCK_MOUSE.load(Ordering::Relaxed) {
-            let _ = *(lparam as *const MSLLHOOKSTRUCT);
-            return 1;
+        if code >= 0 {
+            if wparam as u32 == WM_LBUTTONDOWN && ESC_HELD.load(Ordering::SeqCst) {
+                EMERGENCY_USED.store(true, Ordering::SeqCst);
+                STOP.store(true, Ordering::SeqCst);
+            }
+            if BLOCK_MOUSE.load(Ordering::Relaxed) {
+                let _ = *(lparam as *const MSLLHOOKSTRUCT);
+                return 1;
+            }
         }
         CallNextHookEx(std::ptr::null_mut(), code, wparam, lparam)
     }
-
     STOP.store(false, Ordering::SeqCst);
     EMERGENCY_USED.store(false, Ordering::SeqCst);
+    ESC_HELD.store(false, Ordering::SeqCst);
     BLOCK_KEYS.store(options.keyboard, Ordering::SeqCst);
     BLOCK_MOUSE.store(options.mouse, Ordering::SeqCst);
     let keyboard = unsafe { SetWindowsHookExW(WH_KEYBOARD_LL, Some(keyboard_hook), std::ptr::null_mut(), 0) };

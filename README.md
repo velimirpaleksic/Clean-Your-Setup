@@ -1,6 +1,5 @@
 # Paleksić Clean
 
-![Paleksić Clean — Clean Your Setup](assets/banner.jpg)
 
 **Clean Your Setup** is a Windows utility for wiping a keyboard and mouse without unplugging them. Select the devices, choose a timer, and the app restores input automatically when the session ends.
 
@@ -12,7 +11,7 @@
 - Offers seven session lengths: **1, 3, 5, 10, 15, 20, or 30 minutes**.
 - Plays an optional three-note completion chime when the timer ends.
 - Restores input automatically when the session finishes.
-- Provides an emergency stop with **Ctrl + Alt + F12**.
+- Provides two emergency stops: hold **Esc** and click the left mouse button, or press **Ctrl + Alt + F12**.
 - Installs per user and does not require administrator privileges.
 
 The app does not collect or send data. Its runtime does not use the network, save personal information, change Windows settings, or install a driver.
@@ -27,13 +26,13 @@ The installer includes an uninstaller and adds shortcuts to the Start menu and d
 
 ## Use
 
-1. Select **Tastatura**, **Miš**, or both.
+1. Select the **keyboard**, **mouse**, or both.
 2. Select a duration.
 3. Turn the end chime on or off.
-4. Select **Započni čišćenje** and wipe the selected devices.
-5. Wait for the timer or press **Ctrl + Alt + F12** to stop early.
+4. Select **Start cleaning** and wipe the selected devices.
+5. Wait for the timer, or hold **Esc** and click the left mouse button to stop early. **Ctrl + Alt + F12** is also available.
 
-Keep the emergency shortcut in mind before starting a session. The timer remains visible, and input returns automatically at the end.
+The app stays above other windows during cleaning. Both emergency stop methods stay visible, and input returns automatically at the end.
 
 ## Compatibility
 
@@ -58,7 +57,6 @@ The executable is written to `target/release/paleksic-clean.exe`. GitHub Actions
 | Path | Contents |
 | --- | --- |
 | `src/main.rs` | Application UI, timer, input hooks, and completion sound |
-| `assets/banner.jpg` | README and app banner |
 | `assets/icon.svg` | Product icon source |
 | `assets/fonts/` | Manrope and Inter font files with their OFL notices |
 | `assets/cleaning-finished.wav` | Completion chime |
