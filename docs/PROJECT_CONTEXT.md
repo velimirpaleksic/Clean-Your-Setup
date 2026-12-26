@@ -13,7 +13,9 @@ Aplikacija radi lokalno. Nema naloge, monetizaciju, telemetriju ni mrežni runti
 - Trajanje: 1, 3, 5, 10, 15, 20 ili 30 minuta; podrazumijevano je 5 minuta.
 - Zvučno upozorenje po završetku je opcionalno i podrazumijevano uključeno.
 - Tokom čišćenja prozor je uvijek iznad ostalih prozora.
-- Vidljivo uputstvo za hitni prekid: drži `Esc` i klikni lijevim tasterom miša; alternativa je `Ctrl + Alt + F12`.
+- Both emergency exits are always active, even when only the mouse or only the keyboard is selected: hold `Esc` and left-click, or press `Ctrl + Alt + F12`.
+- The app becomes always-on-top on the same frame as Start and returns to normal after the session.
+- Install both low-level hooks before locking either device; if either exit hook cannot be installed, abort without starting or blocking input.
 - Po završetku ili prekidu unos se vraća i hookovi se uklanjaju.
 - Instalacija je po korisniku u `%LOCALAPPDATA%\Programs\Paleksic Clean`; ne traži administratorska prava.
 

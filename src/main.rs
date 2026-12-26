@@ -33,6 +33,14 @@ static BLOCK_MOUSE: AtomicBool = AtomicBool::new(false);
 static EMERGENCY_USED: AtomicBool = AtomicBool::new(false);
 #[cfg(windows)]
 static ESC_HELD: AtomicBool = AtomicBool::new(false);
+#[cfg(windows)]
+static CTRL_LEFT_HELD: AtomicBool = AtomicBool::new(false);
+#[cfg(windows)]
+static CTRL_RIGHT_HELD: AtomicBool = AtomicBool::new(false);
+#[cfg(windows)]
+static ALT_LEFT_HELD: AtomicBool = AtomicBool::new(false);
+#[cfg(windows)]
+static ALT_RIGHT_HELD: AtomicBool = AtomicBool::new(false);
 
 #[derive(Clone, Copy)]
 struct SessionOptions {
@@ -227,6 +235,13 @@ impl eframe::App for CleanApp {
                 self.setup_panel(ui);
             }
         });
+        if self.state == ScreenState::Running && !self.topmost {
+            ctx.send_viewport_cmd(egui::ViewportCommand::WindowLevel(
+                egui::WindowLevel::AlwaysOnTop,
+            ));
+            ctx.send_viewport_cmd(egui::ViewportCommand::Focus);
+            self.topmost = true;
+        }
     }
 }
 
@@ -436,7 +451,7 @@ impl CleanApp {
         });
         ui.add_space(6.0);
         ui.label(
-            RichText::new("Ako je tastatura blokirana: Ctrl + Alt + F12")
+            RichText::new("Ili pritisni Ctrl + Alt + F12")
                 .font(egui::FontId::new(12.0, FontFamily::Name("Inter".into())))
                 .color(LABEL),
         );
@@ -678,7 +693,10 @@ fn run_session(options: SessionOptions, tx: Sender<SessionMessage>) {
     use windows_sys::Win32::{
         Foundation::{LPARAM, WPARAM},
         UI::{
-            Input::KeyboardAndMouse::{GetAsyncKeyState, VK_CONTROL, VK_ESCAPE, VK_F12, VK_MENU},
+            Input::KeyboardAndMouse::{
+                VK_CONTROL, VK_ESCAPE, VK_F12, VK_LCONTROL, VK_LMENU, VK_MENU, VK_RCONTROL,
+                VK_RMENU,
+            },
             WindowsAndMessaging::{
                 CallNextHookEx, DispatchMessageW, PeekMessageW, SetWindowsHookExW,
                 TranslateMessage, UnhookWindowsHookEx, KBDLLHOOKSTRUCT, MSLLHOOKSTRUCT, PM_REMOVE,
@@ -692,22 +710,42 @@ fn run_session(options: SessionOptions, tx: Sender<SessionMessage>) {
         if code >= 0 {
             let message = wparam as u32;
             let data = *(lparam as *const KBDLLHOOKSTRUCT);
+            let is_down = message == WM_KEYDOWN || message == WM_SYSKEYDOWN;
+            let is_up = message == WM_KEYUP || message == WM_SYSKEYUP;
             if data.vkCode == VK_ESCAPE as u32 {
-                if message == WM_KEYDOWN || message == WM_SYSKEYDOWN {
+                if is_down {
                     ESC_HELD.store(true, Ordering::SeqCst);
-                } else if message == WM_KEYUP || message == WM_SYSKEYUP {
+                }
+                if is_up {
                     ESC_HELD.store(false, Ordering::SeqCst);
                 }
             }
-            let emergency = BLOCK_KEYS.load(Ordering::Relaxed)
-                && data.vkCode == VK_F12 as u32
-                && (message == WM_KEYDOWN || message == WM_SYSKEYDOWN)
-                && GetAsyncKeyState(VK_CONTROL as i32) < 0
-                && GetAsyncKeyState(VK_MENU as i32) < 0;
+            match data.vkCode {
+                key if key == VK_LCONTROL as u32 => CTRL_LEFT_HELD.store(is_down, Ordering::SeqCst),
+                key if key == VK_RCONTROL as u32 => {
+                    CTRL_RIGHT_HELD.store(is_down, Ordering::SeqCst)
+                }
+                key if key == VK_CONTROL as u32 => {
+                    CTRL_LEFT_HELD.store(is_down, Ordering::SeqCst);
+                    CTRL_RIGHT_HELD.store(is_down, Ordering::SeqCst);
+                }
+                key if key == VK_LMENU as u32 => ALT_LEFT_HELD.store(is_down, Ordering::SeqCst),
+                key if key == VK_RMENU as u32 => ALT_RIGHT_HELD.store(is_down, Ordering::SeqCst),
+                key if key == VK_MENU as u32 => {
+                    ALT_LEFT_HELD.store(is_down, Ordering::SeqCst);
+                    ALT_RIGHT_HELD.store(is_down, Ordering::SeqCst);
+                }
+                _ => {}
+            }
+            let emergency = data.vkCode == VK_F12 as u32
+                && is_down
+                && (CTRL_LEFT_HELD.load(Ordering::SeqCst)
+                    || CTRL_RIGHT_HELD.load(Ordering::SeqCst))
+                && (ALT_LEFT_HELD.load(Ordering::SeqCst) || ALT_RIGHT_HELD.load(Ordering::SeqCst));
             if emergency {
                 EMERGENCY_USED.store(true, Ordering::Relaxed);
                 STOP.store(true, Ordering::Relaxed);
-                return CallNextHookEx(std::ptr::null_mut(), code, wparam, lparam);
+                return 1;
             }
             if BLOCK_KEYS.load(Ordering::Relaxed) {
                 return 1;
@@ -722,6 +760,7 @@ fn run_session(options: SessionOptions, tx: Sender<SessionMessage>) {
             if wparam as u32 == WM_LBUTTONDOWN && ESC_HELD.load(Ordering::SeqCst) {
                 EMERGENCY_USED.store(true, Ordering::SeqCst);
                 STOP.store(true, Ordering::SeqCst);
+                return 1;
             }
             if BLOCK_MOUSE.load(Ordering::Relaxed) {
                 let _ = *(lparam as *const MSLLHOOKSTRUCT);
@@ -733,33 +772,36 @@ fn run_session(options: SessionOptions, tx: Sender<SessionMessage>) {
     STOP.store(false, Ordering::SeqCst);
     EMERGENCY_USED.store(false, Ordering::SeqCst);
     ESC_HELD.store(false, Ordering::SeqCst);
-    BLOCK_KEYS.store(options.keyboard, Ordering::SeqCst);
-    BLOCK_MOUSE.store(options.mouse, Ordering::SeqCst);
+    CTRL_LEFT_HELD.store(false, Ordering::SeqCst);
+    CTRL_RIGHT_HELD.store(false, Ordering::SeqCst);
+    ALT_LEFT_HELD.store(false, Ordering::SeqCst);
+    ALT_RIGHT_HELD.store(false, Ordering::SeqCst);
+    BLOCK_KEYS.store(false, Ordering::SeqCst);
+    BLOCK_MOUSE.store(false, Ordering::SeqCst);
+
     let keyboard =
         unsafe { SetWindowsHookExW(WH_KEYBOARD_LL, Some(keyboard_hook), std::ptr::null_mut(), 0) };
-    if options.keyboard && keyboard.is_null() {
-        BLOCK_KEYS.store(false, Ordering::SeqCst);
-        BLOCK_MOUSE.store(false, Ordering::SeqCst);
+    if keyboard.is_null() {
         let _ = tx.send(SessionMessage::Failed(
-            "Nije moguće privremeno blokirati tastaturu.".into(),
+            "Nije mogu\u{0107}e postaviti pre\u{010D}ice za prekid.\n\u{010C}i\u{0161}\u{0107}enje nije pokrenuto.".into(),
         ));
         return;
     }
+
     let mouse =
         unsafe { SetWindowsHookExW(WH_MOUSE_LL, Some(mouse_hook), std::ptr::null_mut(), 0) };
-    if options.mouse && mouse.is_null() {
-        BLOCK_KEYS.store(false, Ordering::SeqCst);
-        BLOCK_MOUSE.store(false, Ordering::SeqCst);
-        if !keyboard.is_null() {
-            unsafe {
-                UnhookWindowsHookEx(keyboard);
-            }
+    if mouse.is_null() {
+        unsafe {
+            UnhookWindowsHookEx(keyboard);
         }
         let _ = tx.send(SessionMessage::Failed(
-            "Nije moguće privremeno blokirati miš.".into(),
+            "Nije mogu\u{0107}e postaviti obje pre\u{010D}ice za prekid.\n\u{010C}i\u{0161}\u{0107}enje nije pokrenuto.".into(),
         ));
         return;
     }
+
+    BLOCK_KEYS.store(options.keyboard, Ordering::SeqCst);
+    BLOCK_MOUSE.store(options.mouse, Ordering::SeqCst);
     let started = Instant::now();
     let _ = tx.send(SessionMessage::Started(started, options.seconds));
     let mut message = unsafe { std::mem::zeroed() };
@@ -784,6 +826,11 @@ fn run_session(options: SessionOptions, tx: Sender<SessionMessage>) {
             UnhookWindowsHookEx(mouse);
         }
     }
+    ESC_HELD.store(false, Ordering::SeqCst);
+    CTRL_LEFT_HELD.store(false, Ordering::SeqCst);
+    CTRL_RIGHT_HELD.store(false, Ordering::SeqCst);
+    ALT_LEFT_HELD.store(false, Ordering::SeqCst);
+    ALT_RIGHT_HELD.store(false, Ordering::SeqCst);
     if STOP.load(Ordering::SeqCst) && EMERGENCY_USED.load(Ordering::SeqCst) {
         let _ = tx.send(SessionMessage::Interrupted);
     } else {
