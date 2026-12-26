@@ -74,6 +74,13 @@ On Windows, run `build-and-install.bat` from the project folder to build the exe
 - Typography: Manrope for headings; Inter for interface text
 - Crimson `#981B1E` is reserved for the product mark
 
+## Development and AI documentation
+
+- [AGENTS.md](AGENTS.md) — repository instructions for coding agents.
+- [Project context](docs/PROJECT_CONTEXT.md) — purpose, constraints, current behavior and file map.
+- [Architecture](docs/ARCHITECTURE.md) — application state, Windows hooks and emergency-stop flow.
+- [Build and release](docs/BUILD_AND_RELEASE.md) — local build, installer and GitHub Actions behavior.
+
 ## License
 
 The application source code is available under the [MIT License](LICENSE), which permits commercial use, modification, and distribution subject to the license terms. The bundled Manrope and Inter fonts are separately licensed under the SIL Open Font License; their notices are in `assets/fonts/`.
