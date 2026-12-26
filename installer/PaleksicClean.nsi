@@ -6,7 +6,7 @@ Unicode True
 !define APP_PUBLISHER "Paleksić Studio"
 
 Name "${APP_NAME}"
-OutFile "${__FILEDIR__}Paleksic-Clean-Setup-${APP_VERSION}-x64.exe"
+OutFile "installer\Paleksic-Clean-Setup-${APP_VERSION}-x64.exe"
 InstallDir "$LOCALAPPDATA\Programs\Paleksić Clean"
 RequestExecutionLevel user
 SetCompressor /SOLID lzma
@@ -19,7 +19,7 @@ SetCompressor /SOLID lzma
 
 Section "Install"
   SetOutPath "$INSTDIR"
-  File "${__FILEDIR__}..\target\release\${APP_EXE}"
+  File "target\release\${APP_EXE}"
   WriteUninstaller "$INSTDIR\Uninstall.exe"
   CreateDirectory "$SMPROGRAMS\${APP_NAME}"
   CreateShortcut "$SMPROGRAMS\${APP_NAME}\${APP_NAME}.lnk" "$INSTDIR\${APP_EXE}"
@@ -39,5 +39,6 @@ Section "Uninstall"
   RMDir "$INSTDIR"
   DeleteRegKey HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\${APP_NAME}"
 SectionEnd
+
 
 

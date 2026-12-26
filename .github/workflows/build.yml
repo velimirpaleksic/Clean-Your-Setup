@@ -23,11 +23,12 @@ jobs:
         run: |
           choco install nsis --no-progress -y
           $makensis = Join-Path ${env:ProgramFiles(x86)} 'NSIS\makensis.exe'
-          & $makensis installer/PaleksicClean.nsi
+          & $makensis /NOCD installer/PaleksicClean.nsi
       - uses: actions/upload-artifact@v4
         with:
           name: paleksic-clean-windows-x64
           path: installer/Paleksic-Clean-Setup-0.1.0-x64.exe
           if-no-files-found: error
+
 
 

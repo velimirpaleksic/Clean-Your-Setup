@@ -21,10 +21,11 @@ jobs:
         run: |
           choco install nsis --no-progress -y
           $makensis = Join-Path ${env:ProgramFiles(x86)} 'NSIS\makensis.exe'
-          & $makensis installer/PaleksicClean.nsi
+          & $makensis /NOCD installer/PaleksicClean.nsi
       - name: Publish GitHub release
         uses: softprops/action-gh-release@v2
         with:
           files: installer/Paleksic-Clean-Setup-0.1.0-x64.exe
+
 
 
