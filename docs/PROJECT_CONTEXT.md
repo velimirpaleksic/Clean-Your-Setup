@@ -13,7 +13,7 @@ Aplikacija radi lokalno. Nema naloge, monetizaciju, telemetriju ni mrežni runti
 - Trajanje: 1, 3, 5, 10, 15, 20 ili 30 minuta; podrazumijevano je 5 minuta.
 - Zvučno upozorenje po završetku je opcionalno i podrazumijevano uključeno.
 - Tokom čišćenja prozor je uvijek iznad ostalih prozora.
-- Both emergency exits are always active, even when only the mouse or only the keyboard is selected: hold `Esc` and left-click, or press `Ctrl + Alt + F12`.
+- Both emergency exits are always active, even when only the mouse or only the keyboard is selected: hold `Esc` and left-click, or tap `Esc` then left-click within 2 seconds; `Ctrl + Alt + F12` is the backup.
 - The app becomes always-on-top on the same frame as Start and returns to normal after the session.
 - Install both low-level hooks before locking either device; if either exit hook cannot be installed, abort without starting or blocking input.
 - Po završetku ili prekidu unos se vraća i hookovi se uklanjaju.
@@ -28,7 +28,7 @@ Aplikacija radi lokalno. Nema naloge, monetizaciju, telemetriju ni mrežni runti
 - Make the keyboard and temporary device lock the defining visual idea. Remove decoration that does not help the cleaning task.
 - The setup view has a clear headline, device selection, duration choices, a concise selection summary, and an obvious start action.
 - Aktivni uređaji i napredak čišćenja koriste grimiznu kao fokusni akcenat. Kontrast, aktivno stanje i interakcije moraju se jasno vidjeti.
-- Tokom čišćenja prikazati veliki tajmer i jasno uputstvo za prekid: drži `Esc` i klikni lijevim tasterom miša; alternativa je `Ctrl + Alt + F12`.
+- Tokom čišćenja prikazati veliki tajmer i jasno uputstvo za prekid: pritisni `Esc`, pa klikni lijevim tasterom miša u naredne 2 sekunde (ili drži `Esc` tokom klika); alternativa je `Ctrl + Alt + F12`.
 - Nema velikog bannera. Tekst aplikacije je srpski latinicom; UTF-8 i slova č, ć, ž, š i đ moraju ostati očuvani.
 
 ## Struktura

@@ -1,7 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 #[cfg(windows)]
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::{
     sync::mpsc::{self, Receiver, Sender},
     thread,
@@ -33,6 +33,8 @@ static BLOCK_MOUSE: AtomicBool = AtomicBool::new(false);
 static EMERGENCY_USED: AtomicBool = AtomicBool::new(false);
 #[cfg(windows)]
 static ESC_HELD: AtomicBool = AtomicBool::new(false);
+#[cfg(windows)]
+static ESC_LAST_DOWN: AtomicU32 = AtomicU32::new(0);
 #[cfg(windows)]
 static CTRL_LEFT_HELD: AtomicBool = AtomicBool::new(false);
 #[cfg(windows)]
@@ -444,7 +446,7 @@ impl CleanApp {
                 .corner_radius(egui::CornerRadius::same(3)),
             );
             ui.label(
-                RichText::new("drži, pa klikni lijevim tasterom miša")
+                RichText::new("Pritisni Esc, pa klikni lijevim tasterom miša u naredne 2 sekunde.")
                     .font(egui::FontId::new(13.0, FontFamily::Name("Inter".into())))
                     .color(MUTED),
             );
@@ -715,6 +717,7 @@ fn run_session(options: SessionOptions, tx: Sender<SessionMessage>) {
             if data.vkCode == VK_ESCAPE as u32 {
                 if is_down {
                     ESC_HELD.store(true, Ordering::SeqCst);
+                    ESC_LAST_DOWN.store(data.time, Ordering::SeqCst);
                 }
                 if is_up {
                     ESC_HELD.store(false, Ordering::SeqCst);
@@ -757,10 +760,16 @@ fn run_session(options: SessionOptions, tx: Sender<SessionMessage>) {
 
     unsafe extern "system" fn mouse_hook(code: i32, wparam: WPARAM, lparam: LPARAM) -> isize {
         if code >= 0 {
-            if wparam as u32 == WM_LBUTTONDOWN && ESC_HELD.load(Ordering::SeqCst) {
-                EMERGENCY_USED.store(true, Ordering::SeqCst);
-                STOP.store(true, Ordering::SeqCst);
-                return 1;
+            if wparam as u32 == WM_LBUTTONDOWN {
+                let mouse_data = *(lparam as *const MSLLHOOKSTRUCT);
+                let last_esc_down = ESC_LAST_DOWN.load(Ordering::SeqCst);
+                let esc_pressed_recently = ESC_HELD.load(Ordering::SeqCst)
+                    || (last_esc_down != 0 && mouse_data.time.wrapping_sub(last_esc_down) <= 2_000);
+                if esc_pressed_recently {
+                    EMERGENCY_USED.store(true, Ordering::SeqCst);
+                    STOP.store(true, Ordering::SeqCst);
+                    return 1;
+                }
             }
             if BLOCK_MOUSE.load(Ordering::Relaxed) {
                 let _ = *(lparam as *const MSLLHOOKSTRUCT);
@@ -772,6 +781,7 @@ fn run_session(options: SessionOptions, tx: Sender<SessionMessage>) {
     STOP.store(false, Ordering::SeqCst);
     EMERGENCY_USED.store(false, Ordering::SeqCst);
     ESC_HELD.store(false, Ordering::SeqCst);
+    ESC_LAST_DOWN.store(0, Ordering::SeqCst);
     CTRL_LEFT_HELD.store(false, Ordering::SeqCst);
     CTRL_RIGHT_HELD.store(false, Ordering::SeqCst);
     ALT_LEFT_HELD.store(false, Ordering::SeqCst);
@@ -827,6 +837,7 @@ fn run_session(options: SessionOptions, tx: Sender<SessionMessage>) {
         }
     }
     ESC_HELD.store(false, Ordering::SeqCst);
+    ESC_LAST_DOWN.store(0, Ordering::SeqCst);
     CTRL_LEFT_HELD.store(false, Ordering::SeqCst);
     CTRL_RIGHT_HELD.store(false, Ordering::SeqCst);
     ALT_LEFT_HELD.store(false, Ordering::SeqCst);
