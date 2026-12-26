@@ -144,19 +144,21 @@ impl CleanApp {
                         .color(TEXT)
                         .strong(),
                 );
-                ui.label(
-                    RichText::new("CLEAN YOUR SETUP")
-                        .font(egui::FontId::new(9.0, FontFamily::Name("Inter".into())))
-                        .color(LABEL)
-                        .strong(),
-                );
             });
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 ui.label(
-                    RichText::new("\u{2022}  SPREMNO ZA RAD")
-                        .font(egui::FontId::new(10.0, FontFamily::Name("Inter".into())))
-                        .color(POSITIVE)
-                        .strong(),
+                    RichText::new(if self.state == ScreenState::Running {
+                        "Čišćenje u toku"
+                    } else {
+                        "Spremno"
+                    })
+                    .font(egui::FontId::new(12.0, FontFamily::Name("Inter".into())))
+                    .color(POSITIVE)
+                    .color(if self.state == ScreenState::Running {
+                        CRIMSON
+                    } else {
+                        MUTED
+                    }),
                 );
             });
         });
@@ -215,238 +217,229 @@ impl eframe::App for CleanApp {
 
         let frame = egui::Frame::new()
             .fill(BG)
-            .inner_margin(egui::Margin::same(22))
-            .stroke(Stroke::new(1.0_f32, BORDER));
+            .inner_margin(egui::Margin::same(24));
         egui::CentralPanel::default().frame(frame).show(ctx, |ui| {
             self.draw_brand_header(ui);
-            ui.add_space(22.0);
+            ui.add_space(26.0);
             if running {
                 self.running_panel(ui);
             } else {
                 self.setup_panel(ui);
             }
-            ui.with_layout(egui::Layout::bottom_up(egui::Align::Min), |ui| {
-                ui.add_space(10.0);
-                ui.horizontal(|ui| {
-                    ui.label(
-                        RichText::new("RADI LOKALNO")
-                            .font(egui::FontId::new(9.0, FontFamily::Name("Inter".into())))
-                            .color(LABEL)
-                            .strong(),
-                    );
-                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        ui.label(
-                            RichText::new("BEZ SLANJA PODATAKA")
-                                .font(egui::FontId::new(9.0, FontFamily::Name("Inter".into())))
-                                .color(LABEL),
-                        );
-                    });
-                });
-            });
         });
     }
 }
 
 impl CleanApp {
     fn setup_panel(&mut self, ui: &mut egui::Ui) {
-        egui::Frame::new()
-            .fill(SURFACE)
-            .stroke(Stroke::new(1.0_f32, BORDER))
-            .corner_radius(egui::CornerRadius::same(14))
-            .inner_margin(egui::Margin::same(22))
-            .show(ui, |ui| {
-                egui::Frame::new()
-                    .fill(BG)
-                    .corner_radius(egui::CornerRadius::same(10))
-                    .inner_margin(egui::Margin::same(18))
-                    .show(ui, |ui| {
-                        ui.horizontal(|ui| {
-                            ui.vertical(|ui| {
-                                ui.label(RichText::new("REŽIM ČIŠĆENJA  /  01").font(egui::FontId::new(10.0, FontFamily::Name("Inter".into()))).color(CRIMSON).strong());
-                                ui.add_space(7.0);
-                                ui.label(RichText::new("O\u{010D}isti. Bez prekida.").font(egui::FontId::new(28.0, FontFamily::Name("Manrope".into()))).color(TEXT).strong());
-                                ui.add_space(3.0);
-                                ui.label(RichText::new("Privremeno zaklju\u{010D}aj ure\u{0111}aje i prebri\u{0161}i ih bez brige.").font(egui::FontId::new(13.0, FontFamily::Name("Inter".into()))).color(MUTED));
-                            });
-                            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| draw_hero_art(ui));
-                        });
-                    });
-
-                ui.add_space(22.0);
-                section_heading(ui, "Odaberi ure\u{0111}aje", "01");
-                ui.add_space(10.0);
-                let tile_width = (ui.available_width() - 12.0) / 2.0;
-                ui.horizontal(|ui| {
-                    device_option(ui, tile_width, "Tastatura", "Tipke se privremeno blokiraju", &mut self.keyboard, true);
-                    ui.add_space(12.0);
-                    device_option(ui, tile_width, "Mi\u{0161}", "Klikovi i pomjeranje se blokiraju", &mut self.mouse, false);
-                });
-
-                ui.add_space(22.0);
-                section_heading(ui, "Koliko dugo?", "02");
-                ui.add_space(10.0);
-                ui.horizontal(|ui| {
-                    for value in [1, 3, 5, 10, 15, 20, 30] {
-                        let selected = self.minutes == value;
-                        let fill = if selected { TEXT } else { BG };
-                        let color = if selected { BG } else { MUTED };
-                        let button = egui::Button::new(RichText::new(format!("{value} min")).font(egui::FontId::new(13.0, FontFamily::Name("Inter".into()))).color(color).strong())
-                            .fill(fill)
-                            .stroke(Stroke::new(1.0_f32, if selected { TEXT } else { BORDER }))
-                            .min_size(egui::vec2(68.0, 40.0))
-                            .corner_radius(egui::CornerRadius::same(7));
-                        if ui.add(button).clicked() { self.minutes = value; }
-                    }
-                });
-
-                ui.add_space(18.0);
-                egui::Frame::new().fill(BG).corner_radius(egui::CornerRadius::same(9)).inner_margin(egui::Margin::symmetric(13, 10)).show(ui, |ui| {
-                    ui.horizontal(|ui| {
-                        ui.checkbox(&mut self.sound, "Zvu\u{010D}no upozorenje po zavr\u{0161}etku");
-                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                            ui.label(RichText::new(if self.sound { "UKLJU\u{010C}ENO" } else { "ISKLJU\u{010C}ENO" }).font(egui::FontId::new(9.0, FontFamily::Name("Inter".into()))).color(if self.sound { POSITIVE } else { LABEL }).strong());
-                        });
-                    });
-                });
-
-                ui.add_space(18.0);
-                ui.horizontal(|ui| {
-                    ui.vertical(|ui| {
-                        ui.label(RichText::new("SVE SPREMNO?").font(egui::FontId::new(9.0, FontFamily::Name("Inter".into()))).color(LABEL).strong());
-                        let devices = match (self.keyboard, self.mouse) {
-                            (true, true) => "Tastatura + mi\u{0161}",
-                            (true, false) => "Samo tastatura",
-                            (false, true) => "Samo mi\u{0161}",
-                            (false, false) => "Odaberi barem jedan ure\u{0111}aj",
-                        };
-                        ui.label(RichText::new(format!("{devices}  \u{00B7}  {} min", self.minutes)).font(egui::FontId::new(12.0, FontFamily::Name("Inter".into()))).color(if self.keyboard || self.mouse { TEXT } else { WARNING }).strong());
-                    });
-                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        let can_start = self.keyboard || self.mouse;
-                        let button = egui::Button::new(RichText::new("Zapo\u{010D}ni \u{010D}i\u{0161}\u{0107}enje   \u{2192}").font(egui::FontId::new(14.0, FontFamily::Name("Inter".into()))).strong().color(BG))
-                            .fill(TEXT)
-                            .min_size(egui::vec2(218.0, 48.0))
-                            .corner_radius(egui::CornerRadius::same(8));
-                        if ui.add_enabled(can_start, button).clicked() { self.start(); }
-                    });
-                });
+        ui.horizontal(|ui| {
+            ui.vertical(|ui| {
+                ui.label(
+                    RichText::new("O\u{010D}isti tastaturu i mi\u{0161}.")
+                        .font(egui::FontId::new(31.0, FontFamily::Name("Manrope".into())))
+                        .color(TEXT)
+                        .strong(),
+                );
+                ui.add_space(7.0);
+                ui.label(
+                    RichText::new("Izaberi ure\u{0111}aje. Mi \u{0107}emo ih privremeno zaklju\u{010D}ati dok bri\u{0161}e\u{0161}.")
+                        .font(egui::FontId::new(14.0, FontFamily::Name("Inter".into())))
+                        .color(MUTED),
+                );
             });
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), draw_hero_art);
+        });
+
+        ui.add_space(30.0);
+        section_heading(ui, "Ure\u{0111}aji");
+        ui.add_space(10.0);
+        let option_width = (ui.available_width() - 12.0) / 2.0;
+        ui.horizontal(|ui| {
+            device_option(
+                ui,
+                option_width,
+                "Tastatura",
+                "Privremeno blokiraj tipke",
+                &mut self.keyboard,
+                true,
+            );
+            ui.add_space(12.0);
+            device_option(
+                ui,
+                option_width,
+                "Mi\u{0161}",
+                "Privremeno blokiraj klikove",
+                &mut self.mouse,
+                false,
+            );
+        });
+
+        ui.add_space(26.0);
+        section_heading(ui, "Trajanje");
+        ui.add_space(10.0);
+        ui.horizontal(|ui| {
+            for value in [1, 3, 5, 10, 15, 20, 30] {
+                let selected = self.minutes == value;
+                let button = egui::Button::new(
+                    RichText::new(format!("{value} min"))
+                        .font(egui::FontId::new(13.0, FontFamily::Name("Inter".into())))
+                        .color(if selected { TEXT } else { MUTED })
+                        .strong(),
+                )
+                .fill(if selected { RAISED } else { BG })
+                .stroke(Stroke::new(
+                    1.0_f32,
+                    if selected { CRIMSON } else { BORDER },
+                ))
+                .min_size(egui::vec2(68.0, 40.0))
+                .corner_radius(egui::CornerRadius::same(4));
+                if ui.add(button).clicked() {
+                    self.minutes = value;
+                }
+            }
+        });
+
+        ui.add_space(20.0);
+        ui.horizontal(|ui| {
+            ui.checkbox(
+                &mut self.sound,
+                "Pusti zvuk kada \u{010D}i\u{0161}\u{0107}enje zavr\u{0161}i",
+            );
+        });
+
+        if !self.keyboard && !self.mouse {
+            ui.add_space(8.0);
+            ui.label(
+                RichText::new("Izaberi tastaturu, mi\u{0161} ili oba ure\u{0111}aja.")
+                    .font(egui::FontId::new(12.0, FontFamily::Name("Inter".into())))
+                    .color(WARNING),
+            );
+        }
+
+        ui.add_space(22.0);
+        ui.separator();
+        ui.add_space(14.0);
+        ui.horizontal(|ui| {
+            ui.vertical(|ui| {
+                ui.label(
+                    RichText::new("Spremno za \u{010D}i\u{0161}\u{0107}enje")
+                        .font(egui::FontId::new(14.0, FontFamily::Name("Manrope".into())))
+                        .color(TEXT)
+                        .strong(),
+                );
+                let devices = match (self.keyboard, self.mouse) {
+                    (true, true) => "Tastatura i mi\u{0161}",
+                    (true, false) => "Samo tastatura",
+                    (false, true) => "Samo mi\u{0161}",
+                    (false, false) => "Izaberi barem jedan ure\u{0111}aj",
+                };
+                ui.label(
+                    RichText::new(format!("{devices}, {} min", self.minutes))
+                        .font(egui::FontId::new(12.0, FontFamily::Name("Inter".into())))
+                        .color(if self.keyboard || self.mouse {
+                            MUTED
+                        } else {
+                            WARNING
+                        }),
+                );
+            });
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                let can_start = self.keyboard || self.mouse;
+                let button = egui::Button::new(
+                    RichText::new("Zapo\u{010D}ni \u{010D}i\u{0161}\u{0107}enje")
+                        .font(egui::FontId::new(15.0, FontFamily::Name("Inter".into())))
+                        .strong()
+                        .color(BG),
+                )
+                .fill(TEXT)
+                .min_size(egui::vec2(210.0, 48.0))
+                .corner_radius(egui::CornerRadius::same(4));
+                if ui.add_enabled(can_start, button).clicked() {
+                    self.start();
+                }
+            });
+        });
         self.state_message(ui);
     }
 
     fn running_panel(&mut self, ui: &mut egui::Ui) {
-        egui::Frame::new()
-            .fill(SURFACE)
-            .stroke(Stroke::new(1.0_f32, BORDER))
-            .corner_radius(egui::CornerRadius::same(14))
-            .inner_margin(egui::Margin::same(22))
-            .show(ui, |ui| {
-                ui.horizontal(|ui| {
-                    ui.label(
-                        RichText::new("REŽIM ČIŠĆENJA")
-                            .font(egui::FontId::new(10.0, FontFamily::Name("Inter".into())))
-                            .color(CRIMSON)
-                            .strong(),
-                    );
-                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        let devices = match (self.keyboard, self.mouse) {
-                            (true, true) => "Tastatura + miš",
-                            (true, false) => "Samo tastatura",
-                            (false, true) => "Samo miš",
-                            (false, false) => "Nijedan uređaj",
-                        };
-                        ui.label(
-                            RichText::new(devices)
-                                .font(egui::FontId::new(11.0, FontFamily::Name("Inter".into())))
-                                .color(MUTED),
-                        );
-                    });
-                });
-                let remaining = self.remaining();
-                ui.add_space(15.0);
-                ui.vertical_centered(|ui| {
-                    ui.label(
-                        RichText::new("PREOSTALO VREMENA")
-                            .font(egui::FontId::new(10.0, FontFamily::Name("Inter".into())))
-                            .color(LABEL)
-                            .strong(),
-                    );
-                    ui.add_space(5.0);
-                    ui.label(
-                        RichText::new(format!("{:02}:{:02}", remaining / 60, remaining % 60))
-                            .font(egui::FontId::new(66.0, FontFamily::Name("Manrope".into())))
-                            .color(TEXT)
-                            .strong(),
-                    );
-                    ui.add_space(11.0);
-                    let progress = if self.total_seconds == 0 {
-                        0.0
-                    } else {
-                        1.0 - remaining as f32 / self.total_seconds as f32
-                    };
-                    ui.add(
-                        egui::ProgressBar::new(progress)
-                            .fill(CRIMSON)
-                            .corner_radius(egui::CornerRadius::same(3))
-                            .desired_height(6.0)
-                            .text(""),
-                    );
-                });
-                ui.add_space(22.0);
-                egui::Frame::new()
-                    .fill(BG)
-                    .stroke(Stroke::new(1.0_f32, BORDER))
-                    .corner_radius(egui::CornerRadius::same(10))
-                    .inner_margin(egui::Margin::same(15))
-                    .show(ui, |ui| {
-                        ui.horizontal(|ui| {
-                            let (rect, _) = ui
-                                .allocate_exact_size(egui::vec2(42.0, 42.0), egui::Sense::hover());
-                            ui.painter().circle_filled(
-                                rect.center(),
-                                20.0,
-                                Color32::from_rgb(0x2A, 0x12, 0x13),
-                            );
-                            ui.painter().text(
-                                rect.center(),
-                                egui::Align2::CENTER_CENTER,
-                                "Esc",
-                                egui::FontId::new(13.0, FontFamily::Name("Inter".into())),
-                                TEXT,
-                            );
-                            ui.add_space(12.0);
-                            ui.vertical(|ui| {
-                                ui.label(
-                                    RichText::new("ZAUSTAVI ČIŠĆENJE")
-                                        .font(egui::FontId::new(
-                                            10.0,
-                                            FontFamily::Name("Inter".into()),
-                                        ))
-                                        .color(CRIMSON)
-                                        .strong(),
-                                );
-                                ui.add_space(4.0);
-                                ui.label(
-                                    RichText::new("Drži Esc i klikni lijevim tasterom miša")
-                                        .font(egui::FontId::new(
-                                            14.0,
-                                            FontFamily::Name("Inter".into()),
-                                        ))
-                                        .color(TEXT)
-                                        .strong(),
-                                );
-                                ui.label(
-                                    RichText::new("ili pritisni Ctrl + Alt + F12")
-                                        .font(egui::FontId::new(
-                                            11.0,
-                                            FontFamily::Name("Inter".into()),
-                                        ))
-                                        .color(MUTED),
-                                );
-                            });
-                        });
-                    });
-            });
+        ui.label(
+            RichText::new("\u{010C}i\u{0161}\u{0107}enje je u toku.")
+                .font(egui::FontId::new(30.0, FontFamily::Name("Manrope".into())))
+                .color(TEXT)
+                .strong(),
+        );
+        ui.add_space(5.0);
+        ui.label(
+            RichText::new("Ure\u{0111}aji su privremeno zaklju\u{010D}ani.")
+                .font(egui::FontId::new(14.0, FontFamily::Name("Inter".into())))
+                .color(MUTED),
+        );
+
+        ui.add_space(34.0);
+        let remaining = self.remaining();
+        ui.vertical_centered(|ui| {
+            ui.label(
+                RichText::new("Preostalo")
+                    .font(egui::FontId::new(14.0, FontFamily::Name("Inter".into())))
+                    .color(MUTED),
+            );
+            ui.add_space(3.0);
+            ui.label(
+                RichText::new(format!("{:02}:{:02}", remaining / 60, remaining % 60))
+                    .font(egui::FontId::new(78.0, FontFamily::Name("Manrope".into())))
+                    .color(TEXT)
+                    .strong(),
+            );
+            ui.add_space(8.0);
+            let progress = if self.total_seconds == 0 {
+                0.0
+            } else {
+                1.0 - remaining as f32 / self.total_seconds as f32
+            };
+            ui.add(
+                egui::ProgressBar::new(progress)
+                    .fill(CRIMSON)
+                    .corner_radius(egui::CornerRadius::same(1))
+                    .desired_height(4.0)
+                    .text(""),
+            );
+        });
+
+        ui.add_space(30.0);
+        ui.separator();
+        ui.add_space(18.0);
+        ui.horizontal(|ui| {
+            ui.label(
+                RichText::new("Prekini čišćenje:")
+                    .font(egui::FontId::new(14.0, FontFamily::Name("Manrope".into())))
+                    .color(TEXT)
+                    .strong(),
+            );
+            ui.add_space(10.0);
+            ui.add(
+                egui::Button::new(
+                    RichText::new("Esc")
+                        .font(egui::FontId::new(13.0, FontFamily::Name("Inter".into())))
+                        .color(TEXT)
+                        .strong(),
+                )
+                .fill(SURFACE)
+                .stroke(Stroke::new(1.0_f32, BORDER_STRONG))
+                .corner_radius(egui::CornerRadius::same(3)),
+            );
+            ui.label(
+                RichText::new("drži, pa klikni lijevim tasterom miša")
+                    .font(egui::FontId::new(13.0, FontFamily::Name("Inter".into())))
+                    .color(MUTED),
+            );
+        });
+        ui.add_space(6.0);
+        ui.label(
+            RichText::new("Ako je tastatura blokirana: Ctrl + Alt + F12")
+                .font(egui::FontId::new(12.0, FontFamily::Name("Inter".into())))
+                .color(LABEL),
+        );
     }
 
     fn state_message(&self, ui: &mut egui::Ui) {
@@ -474,59 +467,54 @@ impl CleanApp {
     }
 }
 
-fn section_heading(ui: &mut egui::Ui, title: &str, step: &str) {
+fn section_heading(ui: &mut egui::Ui, title: &str) {
     ui.horizontal(|ui| {
         ui.label(
             RichText::new(title)
-                .font(egui::FontId::new(16.0, FontFamily::Name("Manrope".into())))
+                .font(egui::FontId::new(18.0, FontFamily::Name("Manrope".into())))
                 .color(TEXT)
                 .strong(),
         );
-        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            ui.label(
-                RichText::new(step)
-                    .font(egui::FontId::new(10.0, FontFamily::Name("Inter".into())))
-                    .color(LABEL)
-                    .strong(),
-            );
-        });
     });
 }
 
 fn draw_hero_art(ui: &mut egui::Ui) {
-    let (rect, _) = ui.allocate_exact_size(egui::vec2(128.0, 94.0), egui::Sense::hover());
+    let (rect, _) = ui.allocate_exact_size(egui::vec2(148.0, 92.0), egui::Sense::hover());
     let painter = ui.painter();
-    painter.circle_filled(rect.center(), 45.0, Color32::from_rgb(0x20, 0x10, 0x11));
-    let board = egui::Rect::from_center_size(rect.center(), egui::vec2(88.0, 56.0));
-    painter.rect_filled(board, egui::CornerRadius::same(9), RAISED);
+    let board = egui::Rect::from_center_size(rect.center(), egui::vec2(108.0, 60.0));
+    painter.rect_filled(board, egui::CornerRadius::same(5), SURFACE);
     painter.rect_stroke(
         board,
-        egui::CornerRadius::same(9),
+        egui::CornerRadius::same(5),
         Stroke::new(1.0_f32, BORDER_STRONG),
         egui::StrokeKind::Inside,
     );
-    for row in 0..3 {
-        for col in 0..6 {
+    for row in 0..4 {
+        for col in 0..8 {
             let key = egui::Rect::from_min_size(
                 egui::pos2(
-                    board.left() + 9.0 + col as f32 * 11.5,
-                    board.top() + 9.0 + row as f32 * 10.5,
+                    board.left() + 8.0 + col as f32 * 11.5,
+                    board.top() + 8.0 + row as f32 * 10.5,
                 ),
                 egui::vec2(8.0, 6.0),
             );
-            let color = if row == 1 && col == 4 {
-                CRIMSON
-            } else {
-                Color32::from_rgb(0x62, 0x62, 0x62)
-            };
-            painter.rect_filled(key, egui::CornerRadius::same(2), color);
+            let selected = row == 2 && col == 4;
+            painter.rect_filled(
+                key,
+                egui::CornerRadius::same(1),
+                if selected {
+                    CRIMSON
+                } else {
+                    Color32::from_rgb(0x55, 0x55, 0x55)
+                },
+            );
         }
     }
-    painter.circle_filled(
-        egui::pos2(rect.right() - 11.0, rect.top() + 12.0),
-        3.0,
-        POSITIVE,
+    let spacebar = egui::Rect::from_min_size(
+        egui::pos2(board.left() + 36.0, board.bottom() - 7.0),
+        egui::vec2(36.0, 2.0),
     );
+    painter.rect_filled(spacebar, egui::CornerRadius::same(1), MUTED);
 }
 
 fn device_option(
@@ -537,54 +525,84 @@ fn device_option(
     selected: &mut bool,
     keyboard: bool,
 ) {
-    let (rect, response) = ui.allocate_exact_size(egui::vec2(width, 96.0), egui::Sense::click());
+    let (rect, response) = ui.allocate_exact_size(egui::vec2(width, 78.0), egui::Sense::click());
     if response.clicked() {
         *selected = !*selected;
     }
     let painter = ui.painter();
     let fill = if *selected {
-        Color32::from_rgb(0x20, 0x1B, 0x1B)
+        SURFACE
     } else if response.hovered() {
         RAISED
     } else {
         BG
     };
-    let stroke = if *selected { CRIMSON } else { BORDER };
-    painter.rect_filled(rect, egui::CornerRadius::same(10), fill);
-    painter.rect_stroke(
-        rect,
-        egui::CornerRadius::same(10),
-        Stroke::new(1.0_f32, stroke),
-        egui::StrokeKind::Inside,
+    painter.rect_filled(rect, egui::CornerRadius::same(3), fill);
+    painter.line_segment(
+        [rect.left_bottom(), rect.right_bottom()],
+        Stroke::new(1.0_f32, BORDER),
     );
+    if *selected {
+        painter.rect_filled(
+            egui::Rect::from_min_size(rect.left_top(), egui::vec2(3.0, rect.height())),
+            egui::CornerRadius::same(1),
+            CRIMSON,
+        );
+    }
     let icon = egui::Rect::from_center_size(
-        egui::pos2(rect.left() + 42.0, rect.center().y),
-        egui::vec2(48.0, 48.0),
+        egui::pos2(rect.left() + 34.0, rect.center().y),
+        egui::vec2(42.0, 42.0),
     );
-    painter.rect_filled(icon, egui::CornerRadius::same(9), RAISED);
     if keyboard {
         draw_keyboard_icon(painter, icon, if *selected { TEXT } else { MUTED });
     } else {
         draw_mouse_icon(painter, icon, if *selected { TEXT } else { MUTED });
     }
+    let text_left = icon.right() + 13.0;
     painter.text(
-        egui::pos2(icon.right() + 13.0, rect.center().y - 9.0),
+        egui::pos2(text_left, rect.center().y - 8.0),
         egui::Align2::LEFT_CENTER,
         title,
         egui::FontId::new(15.0, FontFamily::Name("Manrope".into())),
         TEXT,
     );
     painter.text(
-        egui::pos2(icon.right() + 13.0, rect.center().y + 14.0),
+        egui::pos2(text_left, rect.center().y + 14.0),
         egui::Align2::LEFT_CENTER,
         detail,
-        egui::FontId::new(10.5, FontFamily::Name("Inter".into())),
+        egui::FontId::new(11.0, FontFamily::Name("Inter".into())),
         MUTED,
     );
-    let mark = egui::pos2(rect.right() - 18.0, rect.top() + 18.0);
-    painter.circle_filled(mark, 5.0, if *selected { CRIMSON } else { BORDER_STRONG });
+    let box_rect = egui::Rect::from_min_size(
+        egui::pos2(rect.right() - 31.0, rect.center().y - 8.0),
+        egui::vec2(16.0, 16.0),
+    );
+    painter.rect_filled(
+        box_rect,
+        egui::CornerRadius::same(2),
+        if *selected { CRIMSON } else { BG },
+    );
+    painter.rect_stroke(
+        box_rect,
+        egui::CornerRadius::same(2),
+        Stroke::new(1.0_f32, if *selected { CRIMSON } else { BORDER_STRONG }),
+        egui::StrokeKind::Inside,
+    );
     if *selected {
-        painter.circle_filled(mark, 2.0, TEXT);
+        painter.line_segment(
+            [
+                box_rect.left_center() + egui::vec2(4.0, 0.0),
+                box_rect.center() + egui::vec2(-1.0, 3.0),
+            ],
+            Stroke::new(1.5_f32, TEXT),
+        );
+        painter.line_segment(
+            [
+                box_rect.center() + egui::vec2(-1.0, 3.0),
+                box_rect.right_top() + egui::vec2(-3.0, 4.0),
+            ],
+            Stroke::new(1.5_f32, TEXT),
+        );
     }
 }
 
@@ -592,7 +610,7 @@ fn draw_keyboard_icon(painter: &egui::Painter, rect: egui::Rect, color: Color32)
     let body = egui::Rect::from_center_size(rect.center(), egui::vec2(31.0, 21.0));
     painter.rect_stroke(
         body,
-        egui::CornerRadius::same(4),
+        egui::CornerRadius::same(3),
         Stroke::new(1.5_f32, color),
         egui::StrokeKind::Inside,
     );
@@ -614,7 +632,7 @@ fn draw_mouse_icon(painter: &egui::Painter, rect: egui::Rect, color: Color32) {
     let body = egui::Rect::from_center_size(rect.center(), egui::vec2(19.0, 30.0));
     painter.rect_stroke(
         body,
-        egui::CornerRadius::same(9),
+        egui::CornerRadius::same(8),
         Stroke::new(1.5_f32, color),
         egui::StrokeKind::Inside,
     );
@@ -634,6 +652,7 @@ fn draw_mouse_icon(painter: &egui::Painter, rect: egui::Rect, color: Color32) {
         color,
     );
 }
+
 fn install_fonts(ctx: &egui::Context) {
     let mut fonts = FontDefinitions::default();
     fonts.font_data.insert(
@@ -797,8 +816,8 @@ fn play_end_chime() {}
 fn main() -> eframe::Result {
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
-            .with_inner_size([740.0, 700.0])
-            .with_min_inner_size([680.0, 660.0])
+            .with_inner_size([720.0, 640.0])
+            .with_min_inner_size([680.0, 600.0])
             .with_title("Paleksi\u{0107} Clean"),
         ..Default::default()
     };
