@@ -52,6 +52,8 @@ cargo build --release
 
 The executable is written to `target/release/paleksic-clean.exe`. GitHub Actions builds the executable, creates the NSIS installer, and publishes it to GitHub Releases when `main` changes.
 
+On Windows, run `build-and-install.bat` from the project folder to build the executable, create the NSIS installer, and launch the installer. Rust and NSIS must be installed.
+
 ## Project contents
 
 | Path | Contents |
