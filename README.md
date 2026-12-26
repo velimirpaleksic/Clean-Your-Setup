@@ -1,61 +1,81 @@
-<p align="center">
-  <img src="assets/banner.jpg" alt="Paleksić Clean — Clean Your Setup" width="100%">
-</p>
-
 # Paleksić Clean
 
-**Clean Your Setup** is a focused Windows utility for cleaning a keyboard and mouse without unplugging either device. Choose what to block, set a timer, and the app restores input automatically when the session ends.
+![Paleksić Clean — Clean Your Setup](assets/banner.jpg)
 
-## Features
+**Clean Your Setup** is a Windows utility for wiping a keyboard and mouse without unplugging them. Select the devices, choose a timer, and the app restores input automatically when the session ends.
 
-- Temporarily block the keyboard, mouse, or both.
-- Choose a cleaning session from 1 to 30 minutes.
-- Optional end chime.
-- Automatic input restoration when the timer expires.
-- Emergency stop: **Ctrl + Alt + F12**.
-- No account, network access, telemetry, or saved personal data.
+[Download the Windows installer](https://github.com/velimirpaleksic/Clean-Your-Setup/releases/tag/v0.1.0) · [View all releases](https://github.com/velimirpaleksic/Clean-Your-Setup/releases) · [Report an issue](https://github.com/velimirpaleksic/Clean-Your-Setup/issues/new)
+
+## What it does
+
+- Blocks the **keyboard**, **mouse**, or both while you clean.
+- Offers seven session lengths: **1, 3, 5, 10, 15, 20, or 30 minutes**.
+- Plays an optional three-note completion chime when the timer ends.
+- Restores input automatically when the session finishes.
+- Provides an emergency stop with **Ctrl + Alt + F12**.
+- Installs per user and does not require administrator privileges.
+
+The app does not collect or send data. Its runtime does not use the network, save personal information, change Windows settings, or install a driver.
 
 ## Install
 
-Download the latest **Paleksić Clean Setup** installer from [Releases](https://github.com/velimirpaleksic/Clean-Your-Setup/releases). The app is built for Windows 10 and Windows 11, 64-bit.
+1. Download **Paleksic-Clean-Setup-0.1.0-x64.exe** from the [v0.1.0 release](https://github.com/velimirpaleksic/Clean-Your-Setup/releases/tag/v0.1.0).
+2. Run the installer. It installs under `%LOCALAPPDATA%\Programs\Paleksić Clean`.
+3. Open **Paleksić Clean** from the Start menu or desktop shortcut.
+
+The installer includes an uninstaller and adds shortcuts to the Start menu and desktop.
 
 ## Use
 
-1. Open Paleksić Clean.
-2. Select **Tastatura**, **Miš**, or both.
-3. Choose the duration and whether to play the end chime.
-4. Select **Započni čišćenje**, then wipe your devices.
-5. Wait for the timer or press **Ctrl + Alt + F12** to restore input immediately.
+1. Select **Tastatura**, **Miš**, or both.
+2. Select a duration.
+3. Turn the end chime on or off.
+4. Select **Započni čišćenje** and wipe the selected devices.
+5. Wait for the timer or press **Ctrl + Alt + F12** to stop early.
 
-Keep the emergency shortcut in mind before starting a session. The app also restores input as soon as the timer finishes.
+Keep the emergency shortcut in mind before starting a session. The timer remains visible, and input returns automatically at the end.
+
+## Compatibility
+
+- Windows 10 or Windows 11
+- 64-bit Windows
+- Keyboard and mouse hooks must be available to the current Windows session
+
+If Windows cannot install either input hook, the app reports the error and does not start the session. No administrator elevation is requested.
 
 ## Build from source
 
-Install the [Rust stable toolchain](https://rustup.rs/) and build on Windows:
+Install the [Rust stable toolchain](https://rustup.rs/), then run these commands from the repository root on Windows:
 
 ```powershell
 cargo build --release
 ```
 
-The executable is written to `target/release/paleksic-clean.exe`.
+The executable is written to `target/release/paleksic-clean.exe`. GitHub Actions builds the executable, creates the NSIS installer, and publishes it to GitHub Releases when `main` changes.
+
+## Project contents
+
+| Path | Contents |
+| --- | --- |
+| `src/main.rs` | Application UI, timer, input hooks, and completion sound |
+| `assets/banner.jpg` | README and app banner |
+| `assets/icon.svg` | Product icon source |
+| `assets/fonts/` | Manrope and Inter font files with their OFL notices |
+| `assets/cleaning-finished.wav` | Completion chime |
+| `installer/PaleksicClean.nsi` | Per-user Windows installer and uninstaller |
+| `.github/workflows/` | Windows build and release workflows |
 
 ## Brand
 
 - Product system ID: `clean`
-- Full name: **Paleksić Clean**
-- Short name: **Clean**
+- Product name: **Paleksić Clean**; short name: **Clean**
 - Symbol: keyboard with the Paleksić crimson dot
-- Palette: `#0B0B0B`, `#141414`, `#1D1D1D`, `#2A2A2A`, `#F2F2F2`
-- Fonts: Manrope for headings; Inter for interface text
-
-The crimson `#981B1E` is reserved for the brand dot. Status colors are used only for status text. The banner, font files, and the generated completion chime are included in `assets/`.
-
-## Platform and safety
-
-Input blocking uses Windows low-level keyboard and mouse hooks. The app requests no administrator privileges. It does not alter system settings or install a driver. If Windows refuses to install a hook, the session will not begin and the app will show an error.
+- UI palette: `#0B0B0B`, `#141414`, `#1D1D1D`, `#2A2A2A`, `#F2F2F2`
+- Typography: Manrope for headings; Inter for interface text
+- Crimson `#981B1E` is reserved for the product mark
 
 ## License
 
-Commercial distribution terms: **[DOPUNITI: vlasnik licence, prava distribucije i uslovi korišćenja]**.
+The application source code is available under the [MIT License](LICENSE), which permits commercial use, modification, and distribution subject to the license terms. The bundled Manrope and Inter fonts are separately licensed under the SIL Open Font License; their notices are in `assets/fonts/`.
 
 

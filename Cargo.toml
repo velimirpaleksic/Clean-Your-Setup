@@ -3,7 +3,7 @@ name = "paleksic-clean"
 version = "0.1.0"
 edition = "2021"
 description = "A Windows utility for safely cleaning your keyboard and mouse"
-license = "LicenseRef-Commercial"
+license = "MIT"
 
 [dependencies]
 eframe = { version = "0.31", default-features = false, features = ["default_fonts", "glow"] }
