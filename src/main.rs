@@ -190,7 +190,7 @@ impl eframe::App for CleanApp {
             self.draw_brand_header(ui);
             ui.add_space(16.0);
             let (title, description) = if running {
-                ("C\u{010D}i\u{0161}\u{0107}enje je u toku", "Ure\u{0111}aje mo\u{017E}es ponovo koristiti kada zavr\u{0161}i ili prekine\u{0161} sesiju.")
+                ("C\u{010D}i\u{0161}\u{0107}enje je u toku", "Ure\u{0111}aje mo\u{017E}e\u{0161} ponovo koristiti kada zavr\u{0161}i ili prekine\u{0161} sesiju.")
             } else {
                 ("O\u{010D}istite tastaturu i mi\u{0161}.", "Izaberite ure\u{0111}aje i trajanje \u{010D}i\u{0161}\u{0107}enja.")
             };
