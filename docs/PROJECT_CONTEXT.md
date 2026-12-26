@@ -36,7 +36,7 @@ Projekat je privatni alat za jednog korisnika. Nema naloge, društvene funkcije,
 | `assets/cleaning-finished.dat` | Pomoćni postojeći asset; trenutno nije direktno učitavan iz Rust koda |
 | `assets/icon.svg` | Izvor ikone |
 | `installer/PaleksicClean.nsi` | NSIS instalater i deinstalater po korisniku |
-| `build-and-install.bat` | Lokalni release build, kreiranje instalatera i njegovo pokretanje |
+| `build-and-install.bat` | Lokalni release build, kreiranje NSIS instalatera ili direktna instalacija i pokretanje |
 | `.github/workflows/` | Windows CI, artefakt i GitHub Release |
 
 ## Verzija i stanje

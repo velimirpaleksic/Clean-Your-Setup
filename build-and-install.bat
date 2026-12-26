@@ -27,11 +27,17 @@ for /f "delims=" %%I in ('where makensis.exe 2^>nul') do set "MAKENSIS=%%I"
 if exist "%MAKENSIS%" goto package
 
 echo.
-echo The app built successfully, but NSIS was not found, so no installer was created.
-echo Install NSIS from https://nsis.sourceforge.io/Download and run this file again.
-echo The executable is at target\release\paleksic-clean.exe
-pause
-exit /b 1
+echo NSIS was not found. Installing directly for this Windows user...
+set "PROJECT_ROOT=%~dp0"
+powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "$ErrorActionPreference = 'Stop'; $source = Join-Path $env:PROJECT_ROOT 'target\release\paleksic-clean.exe'; $install = Join-Path $env:LOCALAPPDATA 'Programs\Paleksic Clean'; if (!(Test-Path -LiteralPath $source)) { throw 'Release executable was not found.' }; New-Item -ItemType Directory -Path $install -Force | Out-Null; $destination = Join-Path $install 'paleksic-clean.exe'; Copy-Item -LiteralPath $source -Destination $destination -Force; try { $shell = New-Object -ComObject WScript.Shell; $startDir = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\Paleksic Clean'; New-Item -ItemType Directory -Path $startDir -Force | Out-Null; $startLink = $shell.CreateShortcut((Join-Path $startDir 'Paleksic Clean.lnk')); $startLink.TargetPath = $destination; $startLink.WorkingDirectory = $install; $startLink.Save(); $desktopLink = $shell.CreateShortcut((Join-Path ([Environment]::GetFolderPath('Desktop')) 'Paleksic Clean.lnk')); $desktopLink.TargetPath = $destination; $desktopLink.WorkingDirectory = $install; $desktopLink.Save() } catch { Write-Warning ('App installed, but shortcuts could not be created: ' + $_.Exception.Message) }; Start-Process -FilePath $destination; Write-Output ('Installed app: ' + $destination)"
+if errorlevel 1 (
+    echo.
+    echo ERROR: The app was built, but direct per-user installation failed.
+    pause
+    exit /b 1
+)
+echo Per-user installation complete. Shortcut creation was attempted when Windows allowed it.
+exit /b 0
 
 :package
 echo Creating the Windows installer...

@@ -6,7 +6,7 @@ Potrebno je:
 
 - Windows 10/11, 64-bit.
 - Rust stable i Cargo dostupni u `PATH`.
-- NSIS dostupan kao `makensis.exe` za pravljenje instalatera.
+- NSIS dostupan kao `makensis.exe` ako želiš setup instalater; nije obavezan za direktnu instalaciju.
 
 Za samo izvršnu datoteku:
 
@@ -22,7 +22,7 @@ Za build i pokretanje instalatera, dvaput klikni `build-and-install.bat` ili pok
 .\build-and-install.bat
 ```
 
-Skripta prvo pravi release build, zatim traži NSIS u uobičajenim putanjama i u `PATH`, pravi `installer/Paleksic-Clean-Setup-0.1.0-x64.exe` i otvara ga. Ako Cargo build ne uspije, ne nastavlja na pakovanje. Ako NSIS nedostaje, javlja šta treba instalirati.
+Skripta prvo pravi release build, zatim traži NSIS u uobičajenim putanjama i u `PATH`. Ako je pronađen, pravi `installer/Paleksic-Clean-Setup-0.1.0-x64.exe` i otvara instalater. Ako NSIS nedostaje, kopira izvršnu datoteku u korisnički `%LOCALAPPDATA%\Programs\Paleksic Clean`, pokuša napraviti Start meni i desktop prečice i pokrene aplikaciju. Ako Windows odbije pravljenje prečica, skripta upozori, ali nastavi s pokretanjem aplikacije. Ako Cargo build ne uspije, ne nastavlja na instalaciju.
 
 NSIS instalater koristi korisnički direktorij `LOCALAPPDATA`, dodaje Start meni i desktop prečice i ne traži administratora.
 

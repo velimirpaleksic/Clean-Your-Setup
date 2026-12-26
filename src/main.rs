@@ -156,7 +156,7 @@ impl eframe::App for CleanApp {
         }
         if running { ctx.request_repaint_after(Duration::from_millis(200)); }
 
-        let panel = egui::Frame::new().fill(BG).inner_margin(egui::Margin::same(28)).stroke(Stroke::new(1.0, BORDER));
+        let panel = egui::Frame::new().fill(BG).inner_margin(egui::Margin::same(28)).stroke(Stroke::new(1.0_f32, BORDER));
         egui::CentralPanel::default().frame(panel).show(ctx, |ui| {
             self.draw_brand_header(ui);
             ui.add_space(28.0);
@@ -181,7 +181,7 @@ impl eframe::App for CleanApp {
 
 impl CleanApp {
     fn setup_panel(&mut self, ui: &mut egui::Ui) {
-        egui::Frame::new().fill(SURFACE).stroke(Stroke::new(1.0, BORDER)).inner_margin(egui::Margin::same(20)).show(ui, |ui| {
+        egui::Frame::new().fill(SURFACE).stroke(Stroke::new(1.0_f32, BORDER)).inner_margin(egui::Margin::same(20)).show(ui, |ui| {
             ui.label(RichText::new("POSTAVKE CISCENJA").font(egui::FontId::new(11.0, FontFamily::Name("Inter".into()))).color(LABEL).strong());
             ui.add_space(14.0);
             ui.horizontal(|ui| {
@@ -198,7 +198,7 @@ impl CleanApp {
                     let fill = if selected { TEXT } else { RAISED };
                     let color = if selected { BG } else { MUTED };
                     let button = egui::Button::new(RichText::new(format!("{value} min")).font(egui::FontId::new(13.0, FontFamily::Name("Inter".into()))).color(color))
-                        .fill(fill).stroke(Stroke::new(1.0, if selected { TEXT } else { BORDER })).corner_radius(egui::CornerRadius::same(4));
+                        .fill(fill).stroke(Stroke::new(1.0_f32, if selected { TEXT } else { BORDER })).corner_radius(egui::CornerRadius::same(4));
                     if ui.add(button).clicked() { self.minutes = value; }
                 }
             });
@@ -222,7 +222,7 @@ impl CleanApp {
     }
 
     fn running_panel(&mut self, ui: &mut egui::Ui) {
-        egui::Frame::new().fill(SURFACE).stroke(Stroke::new(1.0, BORDER)).inner_margin(egui::Margin::same(22)).show(ui, |ui| {
+        egui::Frame::new().fill(SURFACE).stroke(Stroke::new(1.0_f32, BORDER)).inner_margin(egui::Margin::same(22)).show(ui, |ui| {
             ui.label(RichText::new("CISCENJE JE U TOKU").font(egui::FontId::new(11.0, FontFamily::Name("Inter".into()))).color(CRIMSON).strong());
             ui.add_space(9.0);
             let remaining = self.remaining();
@@ -243,7 +243,7 @@ impl CleanApp {
             let progress = if self.total_seconds == 0 { 0.0 } else { 1.0 - remaining as f32 / self.total_seconds as f32 };
             ui.add(egui::ProgressBar::new(progress).fill(TEXT).corner_radius(egui::CornerRadius::same(2)).desired_height(6.0));
             ui.add_space(14.0);
-            egui::Frame::new().fill(RAISED).stroke(Stroke::new(1.0, BORDER)).inner_margin(egui::Margin::same(12)).show(ui, |ui| {
+            egui::Frame::new().fill(RAISED).stroke(Stroke::new(1.0_f32, BORDER)).inner_margin(egui::Margin::same(12)).show(ui, |ui| {
                 ui.label(RichText::new("PREKID CISCENJA").font(egui::FontId::new(11.0, FontFamily::Name("Inter".into()))).color(WARNING).strong());
                 ui.add_space(4.0);
                 ui.label(RichText::new("Drzite Esc i kliknite lijevim tasterom misa.").font(egui::FontId::new(14.0, FontFamily::Name("Inter".into()))).color(TEXT).strong());
@@ -264,7 +264,7 @@ impl CleanApp {
     }
 }
 fn device_option(ui: &mut egui::Ui, title: &str, detail: &str, selected: &mut bool) {
-    egui::Frame::new().fill(RAISED).stroke(Stroke::new(1.0, BORDER)).inner_margin(egui::Margin::same(14)).show(ui, |ui| {
+    egui::Frame::new().fill(RAISED).stroke(Stroke::new(1.0_f32, BORDER)).inner_margin(egui::Margin::same(14)).show(ui, |ui| {
         ui.set_min_width((ui.available_width() - 34.0) / 2.0);
         ui.horizontal(|ui| {
             ui.checkbox(selected, "");
