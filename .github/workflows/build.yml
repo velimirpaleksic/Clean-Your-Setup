@@ -1,0 +1,32 @@
+name: Windows build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Build release executable
+        run: cargo build --release
+      - name: Package installer
+        shell: pwsh
+        run: |
+          choco install nsis --no-progress -y
+          makensis installer/PaleksicClean.nsi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: paleksic-clean-windows-x64
+          path: installer/Paleksic-Clean-Setup-0.1.0-x64.exe
+          if-no-files-found: error
+
+

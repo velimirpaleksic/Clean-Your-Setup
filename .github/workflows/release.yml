@@ -1,0 +1,29 @@
+name: Publish Windows release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Build release executable
+        run: cargo build --release
+      - name: Package installer
+        shell: pwsh
+        run: |
+          choco install nsis --no-progress -y
+          makensis installer/PaleksicClean.nsi
+      - name: Publish GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: installer/Paleksic-Clean-Setup-0.1.0-x64.exe
+
+
