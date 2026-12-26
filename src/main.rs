@@ -14,6 +14,7 @@ const BG: Color32 = Color32::from_rgb(0x0B, 0x0B, 0x0B);
 const SURFACE: Color32 = Color32::from_rgb(0x14, 0x14, 0x14);
 const RAISED: Color32 = Color32::from_rgb(0x1D, 0x1D, 0x1D);
 const BORDER: Color32 = Color32::from_rgb(0x2A, 0x2A, 0x2A);
+const BORDER_STRONG: Color32 = Color32::from_rgb(0x3A, 0x3A, 0x3A);
 const TEXT: Color32 = Color32::from_rgb(0xF2, 0xF2, 0xF2);
 const MUTED: Color32 = Color32::from_rgb(0xBD, 0xBD, 0xBD);
 const LABEL: Color32 = Color32::from_rgb(0x8A, 0x8A, 0x8A);
@@ -134,13 +135,38 @@ impl CleanApp {
 
     fn draw_brand_header(&self, ui: &mut egui::Ui) {
         ui.horizontal(|ui| {
-            ui.label(RichText::new("PALEKSI\u{0106}").font(egui::FontId::new(13.0, FontFamily::Name("Manrope".into()))).color(TEXT).strong());
-            ui.label(RichText::new("CLEAN").font(egui::FontId::new(12.0, FontFamily::Name("Inter".into()))).color(LABEL).strong());
-            ui.label(RichText::new("\u{25CF}").font(egui::FontId::new(10.0, FontFamily::Name("Inter".into()))).color(CRIMSON));
+            self.draw_brand_mark(ui);
+            ui.add_space(10.0);
+            ui.vertical(|ui| {
+                ui.label(RichText::new("PALEKSI\u{0106}").font(egui::FontId::new(15.0, FontFamily::Name("Manrope".into()))).color(TEXT).strong());
+                ui.label(RichText::new("CLEAN").font(egui::FontId::new(10.0, FontFamily::Name("Inter".into()))).color(LABEL).strong());
+            });
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                ui.label(RichText::new("WINDOWS UTILITY").font(egui::FontId::new(11.0, FontFamily::Name("Inter".into()))).color(LABEL));
+                ui.label(RichText::new("WINDOWS UTILITY").font(egui::FontId::new(10.0, FontFamily::Name("Inter".into()))).color(LABEL));
             });
         });
+    }
+
+    fn draw_brand_mark(&self, ui: &mut egui::Ui) {
+        let (rect, _) = ui.allocate_exact_size(egui::vec2(34.0, 34.0), egui::Sense::hover());
+        let painter = ui.painter();
+        painter.rect_filled(rect, egui::CornerRadius::same(4), RAISED);
+        let key_w = 4.0;
+        let key_h = 3.0;
+        let gap = 2.0;
+        for (row, count) in [4, 4, 3].iter().enumerate() {
+            let y = rect.top() + 7.0 + row as f32 * 6.0;
+            let row_w = *count as f32 * key_w + (*count as f32 - 1.0) * gap;
+            let x = rect.center().x - row_w / 2.0;
+            for col in 0..*count {
+                let key = egui::Rect::from_min_size(
+                    egui::pos2(x + col as f32 * (key_w + gap), y),
+                    egui::vec2(key_w, key_h),
+                );
+                painter.rect_filled(key, egui::CornerRadius::same(1), TEXT);
+            }
+        }
+        painter.circle_filled(egui::pos2(rect.right() - 5.0, rect.bottom() - 5.0), 2.4, CRIMSON);
     }
 }
 
@@ -156,23 +182,30 @@ impl eframe::App for CleanApp {
         }
         if running { ctx.request_repaint_after(Duration::from_millis(200)); }
 
-        let panel = egui::Frame::new().fill(BG).inner_margin(egui::Margin::same(28)).stroke(Stroke::new(1.0_f32, BORDER));
-        egui::CentralPanel::default().frame(panel).show(ctx, |ui| {
+        let frame = egui::Frame::new()
+            .fill(BG)
+            .inner_margin(egui::Margin::same(22))
+            .stroke(Stroke::new(1.0_f32, BORDER));
+        egui::CentralPanel::default().frame(frame).show(ctx, |ui| {
             self.draw_brand_header(ui);
-            ui.add_space(28.0);
-            ui.label(RichText::new("Ocistite tastaturu i mis bez iskopcavanja.")
-                .font(egui::FontId::new(22.0, FontFamily::Name("Manrope".into()))).strong().color(TEXT));
-            ui.add_space(6.0);
-            ui.label(RichText::new("Odaberite sta treba privremeno blokirati i koliko dugo traje ciscenje.")
-                .font(egui::FontId::new(14.0, FontFamily::Name("Inter".into()))).color(MUTED));
-            ui.add_space(24.0);
-            if running { self.running_panel(ui); } else { self.setup_panel(ui); }
+            ui.add_space(16.0);
+            let (title, description) = if running {
+                ("C\u{010D}i\u{0161}\u{0107}enje je u toku", "Ure\u{0111}aje mo\u{017E}es ponovo koristiti kada zavr\u{0161}i ili prekine\u{0161} sesiju.")
+            } else {
+                ("O\u{010D}istite tastaturu i mi\u{0161}.", "Izaberite ure\u{0111}aje i trajanje \u{010D}i\u{0161}\u{0107}enja.")
+            };
+            ui.label(RichText::new(title).font(egui::FontId::new(24.0, FontFamily::Name("Manrope".into()))).strong().color(TEXT));
+            ui.add_space(4.0);
+            ui.label(RichText::new(description).font(egui::FontId::new(13.0, FontFamily::Name("Inter".into()))).color(MUTED));
             ui.add_space(18.0);
+
+            if running { self.running_panel(ui); } else { self.setup_panel(ui); }
+
+            ui.add_space(14.0);
             ui.horizontal(|ui| {
-                ui.label(RichText::new("PALEKSIC CLEAN").font(egui::FontId::new(11.0, FontFamily::Name("Inter".into()))).color(LABEL).strong());
-                ui.label(RichText::new("Windows 10 / 11").font(egui::FontId::new(12.0, FontFamily::Name("Inter".into()))).color(TEXT));
+                ui.label(RichText::new("PALEKSI\u{0106} CLEAN").font(egui::FontId::new(10.0, FontFamily::Name("Inter".into()))).color(LABEL));
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    ui.label(RichText::new("Paleksic Studio").font(egui::FontId::new(12.0, FontFamily::Name("Manrope".into()))).color(LABEL));
+                    ui.label(RichText::new("Windows 10 / 11").font(egui::FontId::new(10.0, FontFamily::Name("Inter".into()))).color(LABEL));
                 });
             });
         });
@@ -181,100 +214,138 @@ impl eframe::App for CleanApp {
 
 impl CleanApp {
     fn setup_panel(&mut self, ui: &mut egui::Ui) {
-        egui::Frame::new().fill(SURFACE).stroke(Stroke::new(1.0_f32, BORDER)).inner_margin(egui::Margin::same(20)).show(ui, |ui| {
-            ui.label(RichText::new("POSTAVKE CISCENJA").font(egui::FontId::new(11.0, FontFamily::Name("Inter".into()))).color(LABEL).strong());
-            ui.add_space(14.0);
-            ui.horizontal(|ui| {
-                device_option(ui, "Tastatura", "Blokiraj tipke dok brisete tastaturu.", &mut self.keyboard);
+        egui::Frame::new()
+            .fill(SURFACE)
+            .stroke(Stroke::new(1.0_f32, BORDER))
+            .inner_margin(egui::Margin::same(16))
+            .show(ui, |ui| {
+                ui.label(RichText::new("URE\u{0110}AJI").font(egui::FontId::new(11.0, FontFamily::Name("Inter".into()))).color(LABEL).strong());
+                ui.add_space(9.0);
+                let tile_width = (ui.available_width() - 10.0) / 2.0;
+                ui.horizontal(|ui| {
+                    device_option(ui, tile_width, "Tastatura", "Blokira tipke tokom \u{010D}i\u{0161}\u{0107}enja.", &mut self.keyboard);
+                    ui.add_space(10.0);
+                    device_option(ui, tile_width, "Mi\u{0161}", "Blokira klikove i pomjeranje.", &mut self.mouse);
+                });
+                ui.add_space(16.0);
+                ui.horizontal(|ui| {
+                    ui.label(RichText::new("TRAJANJE").font(egui::FontId::new(11.0, FontFamily::Name("Inter".into()))).color(LABEL).strong());
+                    ui.add_space(8.0);
+                    for value in [1, 3, 5, 10, 15, 20, 30] {
+                        let selected = self.minutes == value;
+                        let fill = if selected { TEXT } else { RAISED };
+                        let color = if selected { BG } else { MUTED };
+                        let button = egui::Button::new(RichText::new(format!("{value} min")).font(egui::FontId::new(12.0, FontFamily::Name("Inter".into()))).color(color))
+                            .fill(fill)
+                            .stroke(Stroke::new(1.0_f32, if selected { TEXT } else { BORDER }))
+                            .min_size(egui::vec2(48.0, 30.0))
+                            .corner_radius(egui::CornerRadius::same(4));
+                        if ui.add(button).clicked() { self.minutes = value; }
+                    }
+                });
                 ui.add_space(12.0);
-                device_option(ui, "Mis", "Blokiraj klikove, pomjeranje i tockic.", &mut self.mouse);
-            });
-            ui.add_space(20.0);
-            ui.horizontal(|ui| {
-                ui.label(RichText::new("TRAJANJE").font(egui::FontId::new(11.0, FontFamily::Name("Inter".into()))).color(LABEL).strong());
-                ui.add_space(12.0);
-                for value in [1, 3, 5, 10, 15, 20, 30] {
-                    let selected = self.minutes == value;
-                    let fill = if selected { TEXT } else { RAISED };
-                    let color = if selected { BG } else { MUTED };
-                    let button = egui::Button::new(RichText::new(format!("{value} min")).font(egui::FontId::new(13.0, FontFamily::Name("Inter".into()))).color(color))
-                        .fill(fill).stroke(Stroke::new(1.0_f32, if selected { TEXT } else { BORDER })).corner_radius(egui::CornerRadius::same(4));
-                    if ui.add(button).clicked() { self.minutes = value; }
+                ui.horizontal(|ui| {
+                    let checked = self.sound;
+                    ui.add(egui::Checkbox::new(&mut self.sound, "Zvu\u{010D}no upozorenje po zavr\u{0161}etku"));
+                    ui.label(RichText::new(if checked { "Uklju\u{010D}eno" } else { "Isklju\u{010D}eno" }).font(egui::FontId::new(11.0, FontFamily::Name("Inter".into()))).color(if checked { POSITIVE } else { LABEL }));
+                });
+                ui.add_space(14.0);
+                ui.horizontal(|ui| {
+                    ui.label(RichText::new("Unos se vra\u{0107}a automatski po zavr\u{0161}etku.").font(egui::FontId::new(11.0, FontFamily::Name("Inter".into()))).color(MUTED));
+                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                        let can_start = self.keyboard || self.mouse;
+                        let button = egui::Button::new(RichText::new("Zapo\u{010D}ni \u{010D}i\u{0161}\u{0107}enje").font(egui::FontId::new(13.0, FontFamily::Name("Inter".into()))).strong().color(BG))
+                            .fill(if can_start { TEXT } else { LABEL })
+                            .min_size(egui::vec2(176.0, 36.0))
+                            .corner_radius(egui::CornerRadius::same(4));
+                        if ui.add_enabled(can_start, button).clicked() { self.start(); }
+                    });
+                });
+                if !self.keyboard && !self.mouse {
+                    ui.add_space(8.0);
+                    ui.label(RichText::new("Izaberite tastaturu, mi\u{0161} ili oba ure\u{0111}aja.").font(egui::FontId::new(11.0, FontFamily::Name("Inter".into()))).color(WARNING));
                 }
             });
-            ui.add_space(16.0);
-            ui.horizontal(|ui| {
-                let checked = self.sound;
-                ui.add(egui::Checkbox::new(&mut self.sound, "Pusti zvucno upozorenje na kraju"));
-                ui.label(RichText::new(if checked { "Ukljuceno" } else { "Iskljuceno" }).font(egui::FontId::new(12.0, FontFamily::Name("Inter".into()))).color(if checked { POSITIVE } else { LABEL }));
-            });
-            ui.add_space(18.0);
-            let can_start = self.keyboard || self.mouse;
-            let button = egui::Button::new(RichText::new("Zapocni ciscenje").font(egui::FontId::new(14.0, FontFamily::Name("Inter".into()))).strong().color(BG))
-                .fill(if can_start { TEXT } else { LABEL }).min_size(egui::vec2(ui.available_width(), 44.0)).corner_radius(4.0);
-            if ui.add_enabled(can_start, button).clicked() { self.start(); }
-            if !can_start {
-                ui.add_space(7.0);
-                ui.label(RichText::new("Izaberite tastaturu, mis ili oba uredaja.").font(egui::FontId::new(12.0, FontFamily::Name("Inter".into()))).color(WARNING));
-            }
-        });
         self.state_message(ui);
     }
 
     fn running_panel(&mut self, ui: &mut egui::Ui) {
-        egui::Frame::new().fill(SURFACE).stroke(Stroke::new(1.0_f32, BORDER)).inner_margin(egui::Margin::same(22)).show(ui, |ui| {
-            ui.label(RichText::new("CISCENJE JE U TOKU").font(egui::FontId::new(11.0, FontFamily::Name("Inter".into()))).color(CRIMSON).strong());
-            ui.add_space(9.0);
-            let remaining = self.remaining();
-            ui.horizontal(|ui| {
-                ui.label(RichText::new(format!("{:02}:{:02}", remaining / 60, remaining % 60)).font(egui::FontId::new(54.0, FontFamily::Name("Inter".into()))).color(TEXT).strong());
-                ui.vertical(|ui| {
-                    ui.label(RichText::new("Preostalo").font(egui::FontId::new(13.0, FontFamily::Name("Inter".into()))).color(MUTED));
-                    let devices = match (self.keyboard, self.mouse) {
-                        (true, true) => "Tastatura i mis su blokirani",
-                        (true, false) => "Tastatura je blokirana",
-                        (false, true) => "Mis je blokiran",
-                        (false, false) => "Nema blokiranih uredaja",
-                    };
-                    ui.label(RichText::new(devices).font(egui::FontId::new(13.0, FontFamily::Name("Inter".into()))).color(MUTED));
+        egui::Frame::new()
+            .fill(SURFACE)
+            .stroke(Stroke::new(1.0_f32, BORDER))
+            .inner_margin(egui::Margin::same(18))
+            .show(ui, |ui| {
+                ui.horizontal(|ui| {
+                    ui.vertical(|ui| {
+                        ui.label(RichText::new("PREOSTALO").font(egui::FontId::new(10.0, FontFamily::Name("Inter".into()))).color(LABEL).strong());
+                        let remaining = self.remaining();
+                        ui.label(RichText::new(format!("{:02}:{:02}", remaining / 60, remaining % 60)).font(egui::FontId::new(42.0, FontFamily::Name("Manrope".into()))).color(TEXT).strong());
+                    });
+                    ui.add_space(18.0);
+                    ui.vertical(|ui| {
+                        ui.label(RichText::new("BLOKIRANI URE\u{0110}AJI").font(egui::FontId::new(10.0, FontFamily::Name("Inter".into()))).color(LABEL).strong());
+                        let devices = match (self.keyboard, self.mouse) {
+                            (true, true) => "Tastatura i mi\u{0161}",
+                            (true, false) => "Tastatura",
+                            (false, true) => "Mi\u{0161}",
+                            (false, false) => "Nijedan ure\u{0111}aj",
+                        };
+                        ui.label(RichText::new(devices).font(egui::FontId::new(14.0, FontFamily::Name("Inter".into()))).color(TEXT).strong());
+                        ui.label(RichText::new("Prozor je uvijek iznad ostalih.").font(egui::FontId::new(11.0, FontFamily::Name("Inter".into()))).color(MUTED));
+                    });
                 });
+                ui.add_space(10.0);
+                let remaining = self.remaining();
+                let progress = if self.total_seconds == 0 { 0.0 } else { 1.0 - remaining as f32 / self.total_seconds as f32 };
+                ui.add(egui::ProgressBar::new(progress).fill(TEXT).corner_radius(egui::CornerRadius::same(2)).desired_height(4.0).text(""));
+                ui.add_space(14.0);
+                egui::Frame::new()
+                    .fill(RAISED)
+                    .stroke(Stroke::new(1.0_f32, BORDER))
+                    .inner_margin(egui::Margin::same(12))
+                    .show(ui, |ui| {
+                        ui.label(RichText::new("PREKID \u{010C}I\u{0160}\u{0106}ENJA").font(egui::FontId::new(10.0, FontFamily::Name("Inter".into()))).color(WARNING).strong());
+                        ui.add_space(4.0);
+                        ui.label(RichText::new("Dr\u{017E}ite Esc i kliknite lijevim tasterom mi\u{0161}a.").font(egui::FontId::new(13.0, FontFamily::Name("Inter".into()))).color(TEXT).strong());
+                        ui.label(RichText::new("Ili pritisnite Ctrl + Alt + F12.").font(egui::FontId::new(11.0, FontFamily::Name("Inter".into()))).color(MUTED));
+                    });
             });
-            ui.add_space(12.0);
-            let progress = if self.total_seconds == 0 { 0.0 } else { 1.0 - remaining as f32 / self.total_seconds as f32 };
-            ui.add(egui::ProgressBar::new(progress).fill(TEXT).corner_radius(egui::CornerRadius::same(2)).desired_height(6.0));
-            ui.add_space(14.0);
-            egui::Frame::new().fill(RAISED).stroke(Stroke::new(1.0_f32, BORDER)).inner_margin(egui::Margin::same(12)).show(ui, |ui| {
-                ui.label(RichText::new("PREKID CISCENJA").font(egui::FontId::new(11.0, FontFamily::Name("Inter".into()))).color(WARNING).strong());
-                ui.add_space(4.0);
-                ui.label(RichText::new("Drzite Esc i kliknite lijevim tasterom misa.").font(egui::FontId::new(14.0, FontFamily::Name("Inter".into()))).color(TEXT).strong());
-                ui.label(RichText::new("Ili pritisnite Ctrl + Alt + F12.").font(egui::FontId::new(12.0, FontFamily::Name("Inter".into()))).color(MUTED));
-            });
-            ui.add_space(8.0);
-            ui.label(RichText::new("Prozor ostaje iznad ostalih aplikacija. Unos se vraca automatski po zavrsetku.").font(egui::FontId::new(12.0, FontFamily::Name("Inter".into()))).color(MUTED));
-        });
     }
 
     fn state_message(&self, ui: &mut egui::Ui) {
-        match &self.state {
-            ScreenState::Finished => ui.label(RichText::new("Ciscenje je zavrseno. Tastatura i mis su ponovo aktivni.").font(egui::FontId::new(13.0, FontFamily::Name("Inter".into()))).color(POSITIVE)),
-            ScreenState::Interrupted => ui.label(RichText::new("Ciscenje je prekinuto. Tastatura i mis su ponovo aktivni.").font(egui::FontId::new(13.0, FontFamily::Name("Inter".into()))).color(WARNING)),
-            ScreenState::Error(message) => ui.label(RichText::new(message).font(egui::FontId::new(13.0, FontFamily::Name("Inter".into()))).color(NEGATIVE)),
-            _ => ui.label(RichText::new("Odaberite samo uredaje koje zelite ocistiti.").font(egui::FontId::new(12.0, FontFamily::Name("Inter".into()))).color(LABEL)),
+        let (message, color) = match &self.state {
+            ScreenState::Finished => (Some("\u{010C}i\u{0161}\u{0107}enje je zavr\u{0161}eno. Ure\u{0111}aji su ponovo aktivni."), POSITIVE),
+            ScreenState::Interrupted => (Some("\u{010C}i\u{0161}\u{0107}enje je prekinuto. Ure\u{0111}aji su ponovo aktivni."), WARNING),
+            ScreenState::Error(message) => { ui.add_space(10.0); ui.label(RichText::new(message).font(egui::FontId::new(12.0, FontFamily::Name("Inter".into()))).color(NEGATIVE)); return; }
+            _ => (None, LABEL),
         };
+        if let Some(message) = message {
+            ui.add_space(10.0);
+            ui.horizontal(|ui| {
+                ui.label(RichText::new("●").font(egui::FontId::new(10.0, FontFamily::Name("Inter".into()))).color(color));
+                ui.label(RichText::new(message).font(egui::FontId::new(12.0, FontFamily::Name("Inter".into()))).color(color));
+            });
+        }
     }
 }
-fn device_option(ui: &mut egui::Ui, title: &str, detail: &str, selected: &mut bool) {
-    egui::Frame::new().fill(RAISED).stroke(Stroke::new(1.0_f32, BORDER)).inner_margin(egui::Margin::same(14)).show(ui, |ui| {
-        ui.set_min_width((ui.available_width() - 34.0) / 2.0);
-        ui.horizontal(|ui| {
-            ui.checkbox(selected, "");
-            ui.label(RichText::new(title).font(egui::FontId::new(15.0, FontFamily::Name("Manrope".into()))).strong().color(TEXT));
-        });
-        ui.add_space(5.0);
-        ui.label(RichText::new(detail).font(egui::FontId::new(12.0, FontFamily::Name("Inter".into()))).color(MUTED));
-    });
-}
 
+fn device_option(ui: &mut egui::Ui, width: f32, title: &str, detail: &str, selected: &mut bool) {
+    let fill = if *selected { RAISED } else { SURFACE };
+    let border = if *selected { BORDER_STRONG } else { BORDER };
+    egui::Frame::new()
+        .fill(fill)
+        .stroke(Stroke::new(1.0_f32, border))
+        .inner_margin(egui::Margin::same(10))
+        .show(ui, |ui| {
+            ui.set_min_width(width - 22.0);
+            ui.horizontal(|ui| {
+                ui.checkbox(selected, "");
+                ui.label(RichText::new(title).font(egui::FontId::new(13.0, FontFamily::Name("Manrope".into()))).strong().color(TEXT));
+            });
+            ui.add_space(3.0);
+            ui.label(RichText::new(detail).font(egui::FontId::new(12.0, FontFamily::Name("Inter".into()))).color(MUTED));
+        });
+}
 fn install_fonts(ctx: &egui::Context) {
     let mut fonts = FontDefinitions::default();
     fonts.font_data.insert("Inter".to_owned(), FontData::from_static(include_bytes!("../assets/fonts/Inter.ttf")).into());
@@ -403,12 +474,13 @@ fn play_end_chime() {}
 fn main() -> eframe::Result {
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
-            .with_inner_size([760.0, 680.0])
-            .with_min_inner_size([680.0, 600.0])
-            .with_title("Paleksić Clean — Clean Your Setup"),
+            .with_inner_size([640.0, 560.0])
+            .with_min_inner_size([560.0, 500.0])
+            .with_title("Paleksi\u{0107} Clean"),
         ..Default::default()
     };
-    eframe::run_native("Paleksić Clean", options, Box::new(|cc| Ok(Box::new(CleanApp::new(cc)))))
+    eframe::run_native("Paleksi\u{0107} Clean", options, Box::new(|cc| Ok(Box::new(CleanApp::new(cc)))))
 }
+
 
 
