@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -29,6 +29,14 @@ jobs:
           name: paleksic-clean-windows-x64
           path: installer/Paleksic-Clean-Setup-0.1.0-x64.exe
           if-no-files-found: error
+      - name: Publish GitHub release
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v0.1.0
+          target_commitish: main
+          name: Paleksić Clean v0.1.0
+          files: installer/Paleksic-Clean-Setup-0.1.0-x64.exe
 
 
 
